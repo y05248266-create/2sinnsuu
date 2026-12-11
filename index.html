@@ -1,0 +1,1882 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>デジタル化とコンピュータの表現（2進数計算・画素・解像度） - 中学校 技術科Web教材</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome アイコン -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Canvas Confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap');
+
+        body {
+            font-family: 'Noto Sans JP', sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+            user-select: none;
+            -webkit-user-select: none;
+            overflow-x: hidden;
+            line-height: 1.7;
+            touch-action: manipulation;
+        }
+
+        /* ふりがな（ルビ） */
+        ruby rt {
+            font-size: 0.65em;
+            color: #2563eb;
+            font-weight: 700;
+        }
+
+        /* カスタムスクロールバー */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #2563eb; }
+
+        /* スライド遷移 */
+        .slide-container { transition: opacity 0.25s ease-in-out, transform 0.25s ease-in-out; }
+        .slide-active { opacity: 1; transform: translateY(0); }
+
+        /* SVGアニメーション */
+        @keyframes pulse-glow {
+            0%, 100% { opacity: 0.55; transform: scale(0.96); }
+            50% { opacity: 1; transform: scale(1.06); }
+        }
+        .animate-glow { transform-origin: center; animation: pulse-glow 1.8s infinite ease-in-out; }
+
+        @keyframes float-slow {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-5px); }
+        }
+        .animate-float { animation: float-slow 3s infinite ease-in-out; }
+
+        @keyframes flow-dash {
+            to { stroke-dashoffset: -24; }
+        }
+        .animate-flow {
+            stroke-dasharray: 8 4;
+            animation: flow-dash 0.8s linear infinite;
+        }
+
+        /* Chromebook向けスライダー */
+        input[type="range"] { height: 14px; touch-action: none; }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: #2563eb;
+            cursor: pointer;
+            border: 3px solid #ffffff;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.35);
+        }
+
+        button, select, a { touch-action: manipulation; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between relative bg-slate-50 text-slate-900">
+
+    <!-- ==================== 固定ヘッダー（右上コンパクト配置） ==================== -->
+    <header class="bg-white/95 backdrop-blur border-b border-slate-200 sticky top-0 z-40 px-3 sm:px-4 pt-1 pb-2 shadow-sm">
+        <!-- 上部著作権表示（薄く配置） -->
+        <div class="max-w-7xl mx-auto flex justify-end">
+            <span class="text-[10px] tracking-wider text-slate-400/70 font-medium select-none">© t-suzuki</span>
+        </div>
+
+        <div class="max-w-7xl mx-auto flex items-center justify-between gap-2">
+            <!-- 左：タイトル -->
+            <div class="flex items-center space-x-2.5 min-w-0">
+                <div class="bg-blue-600 text-white p-2 rounded-xl shadow-sm flex items-center justify-center shrink-0">
+                    <i class="fa-solid fa-microchip text-base sm:text-lg"></i>
+                </div>
+                <div class="min-w-0">
+                    <h1 class="text-sm sm:text-lg lg:text-xl font-black tracking-tight text-slate-900 flex items-center gap-2 truncate">
+                        <span class="truncate">デジタル<ruby>化<rt>か</rt></ruby>とコンピュータの<ruby>表現<rt>ひょうげん</rt></ruby>（2<ruby>進数<rt>しんすう</rt></ruby>・<ruby>画素<rt>がそ</rt></ruby>・<ruby>解像度<rt>かいぞうど</rt></ruby>）</span>
+                        <span class="text-[11px] bg-blue-100 text-blue-800 border border-blue-200 px-2 py-0.5 rounded-full font-bold hidden xl:inline-block shrink-0">中学校 技術科Web教材</span>
+                    </h1>
+                </div>
+            </div>
+
+            <!-- 右上：コンパクトなスライド目次バナー ＆ 全画面ボタン -->
+            <div class="flex items-center space-x-1.5 shrink-0">
+                <select id="slide-select" aria-label="スライド目次" class="bg-slate-100 border border-slate-300 text-xs sm:text-sm font-bold rounded-lg px-2.5 py-1.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer shadow-xs max-w-[165px] sm:max-w-[250px] md:max-w-[310px] truncate">
+                    <option value="0">1. タイトル ＆ 今日の流れ</option>
+                    <option value="1">2. 【学習目標】コンピュータにおける表現</option>
+                    <option value="2">3. 【デジタル化】アナログとデジタルの違い</option>
+                    <option value="3">4. 【文字のデジタル化】文字コードと2進数</option>
+                    <option value="4">5. 【体験ラボ①】2進数変換マシン＆日付デジタル化</option>
+                    <option value="5">6. 【2進数の仕組み】10進数→2進数の計算方法（すだれ算）</option>
+                    <option value="6">7. 【なぜ学ぶ？】2進数を手計算できると何が良い？</option>
+                    <option value="7">8. 【計算トレーニング】10進数→2進数 計算問題</option>
+                    <option value="8">9. 【体験ラボ②】16×16漢字デコード＆家の符号化</option>
+                    <option value="9">10. 【画素と解像度】テレビ・PC画面とdpiの仕組み</option>
+                    <option value="10">11. 【なぜ学ぶ？】画素・解像度を知っていると何が得？</option>
+                    <option value="11">12. 【体験ラボ③】解像度(5〜80dpi)とデータ量グラフ</option>
+                    <option value="12">13. 【理解度チェック】確認4択クイズ</option>
+                    <option value="13">14. 【まとめ】セルフチェック ＆ ドット絵制作へ</option>
+                </select>
+
+                <button id="fullscreen-btn" title="全画面表示の切替" class="bg-slate-100 hover:bg-slate-200 active:bg-slate-300 px-2.5 py-1.5 rounded-lg border border-slate-300 text-slate-700 font-bold transition flex items-center gap-1 shrink-0">
+                    <i class="fa-solid fa-expand text-xs sm:text-sm"></i>
+                    <span class="text-xs hidden sm:inline">全画面</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ==================== メインコンテンツ領域 (全14スライド) ==================== -->
+    <main class="flex-grow max-w-6xl w-full mx-auto px-4 py-5 flex flex-col justify-center">
+
+        <!-- ===== SLIDE 01 / 14: タイトル & 今日の流れ ===== -->
+        <section id="slide-0" class="slide-container hidden">
+            <div class="bg-white border border-slate-200 rounded-2xl p-6 md:p-8 shadow-md space-y-6">
+                <div class="border-b border-slate-200 pb-3 flex items-center justify-between">
+                    <span class="text-blue-600 font-bold tracking-wider text-sm md:text-base">SLIDE 01 / 14</span>
+                    <span class="bg-blue-50 text-blue-700 border border-blue-200 text-xs md:text-sm px-3 py-1 rounded-full font-bold">オリエンテーション</span>
+                </div>
+
+                <div class="grid md:grid-cols-5 gap-6 items-center py-2">
+                    <div class="md:col-span-3 space-y-3 text-center md:text-left">
+                        <div class="inline-block bg-sky-100 text-sky-900 border border-sky-300 text-xs md:text-sm font-bold px-3.5 py-1 rounded-full">
+                            情報の技術・情報のデジタル化と表現方法
+                        </div>
+                        <h2 class="text-3xl md:text-4xl font-black text-slate-900 tracking-tight leading-tight">
+                            デジタル<ruby>化<rt>か</rt></ruby>について学ぼう！<br class="hidden sm:inline">0と1・2<ruby>進数<rt>しんすう</rt></ruby>計算・<ruby>画素<rt>がそ</rt></ruby>と<ruby>解像度<rt>かいぞうど</rt></ruby>
+                        </h2>
+                        <p class="text-slate-700 text-base md:text-lg font-medium">
+                            文字・写真・音・動画など、身の回りのすべての情報をコンピュータが「0と1」で表す仕組みと、<strong>知っていると実生活で得する理由</strong>を体験しながらマスターしよう！
+                        </p>
+                    </div>
+
+                    <!-- 動くSVGイラスト：アナログ波からデジタル01信号への変換 -->
+                    <div class="md:col-span-2 flex justify-center">
+                        <div class="bg-gradient-to-br from-blue-50 via-sky-50 to-slate-100 border-2 border-blue-300 rounded-2xl p-4 w-full max-w-xs flex flex-col items-center shadow-inner">
+                            <svg viewBox="0 0 260 155" class="w-full h-36 animate-float">
+                                <rect x="14" y="34" width="78" height="82" rx="12" fill="#fff1f2" stroke="#f43f5e" stroke-width="2.5"/>
+                                <path d="M24,78 Q38,44 52,78 T80,78" fill="none" stroke="#e11d48" stroke-width="3.5" stroke-linecap="round"/>
+                                <text x="53" y="25" text-anchor="middle" font-size="11" font-weight="900" fill="#be123c">アナログ（連続）</text>
+                                <text x="53" y="105" text-anchor="middle" font-size="9" font-weight="bold" fill="#881337">温度・音・絵</text>
+
+                                <path d="M96,75 L154,75" stroke="#2563eb" stroke-width="3.5" class="animate-flow"/>
+                                <rect x="100" y="52" width="48" height="16" rx="8" fill="#2563eb"/>
+                                <text x="124" y="63" text-anchor="middle" font-size="9" font-weight="900" fill="#ffffff">変換！</text>
+
+                                <rect x="158" y="34" width="88" height="82" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="3"/>
+                                <text x="202" y="25" text-anchor="middle" font-size="11" font-weight="900" fill="#1e3a8a">デジタル（0と1）</text>
+                                <text x="202" y="68" text-anchor="middle" font-size="15" font-weight="900" fill="#facc15" class="animate-glow">101101</text>
+                                <text x="202" y="88" text-anchor="middle" font-size="15" font-weight="900" fill="#38bdf8">010010</text>
+                                <text x="202" y="106" text-anchor="middle" font-size="9" font-weight="bold" fill="#cbd5e1">2進数データ</text>
+                            </svg>
+                            <span class="text-xs font-bold text-slate-800 bg-white px-3 py-1 rounded-full border border-slate-200 shadow-sm">
+                                💡 アナログ（連続量） ➔ デジタル（0と1）
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 今日の学習ステップ（全14スライド） -->
+                <div class="bg-slate-50 p-5 rounded-xl border border-slate-200 space-y-3">
+                    <h3 class="font-bold text-slate-800 text-base flex items-center gap-2">
+                        <i class="fa-solid fa-map-location-dot text-blue-600"></i> 今日の学習ステップ（全14スライド ＋ 実践エディタ）
+                    </h3>
+                    <div class="grid sm:grid-cols-2 md:grid-cols-3 gap-3 text-sm font-bold text-slate-700">
+                        <div class="bg-white p-3.5 rounded-xl border border-slate-200 flex items-center gap-3">
+                            <span class="bg-blue-600 text-white w-7 h-7 rounded-full flex items-center justify-center shrink-0">1</span>
+                            <span>デジタル化とは？＆ 文字コードの仕組み</span>
+                        </div>
+                        <div class="bg-white p-3.5 rounded-xl border border-slate-200 flex items-center gap-3">
+                            <span class="bg-blue-600 text-white w-7 h-7 rounded-full flex items-center justify-center shrink-0">2</span>
+                            <span>2進数変換ラボ ＆ 手計算のやり方</span>
+                        </div>
+                        <div class="bg-amber-50 border-2 border-amber-400 text-amber-950 p-3.5 rounded-xl flex items-center gap-3">
+                            <span class="bg-amber-500 text-white w-7 h-7 rounded-full flex items-center justify-center shrink-0">3</span>
+                            <span>💡 2進数を手計算できるメリット ＆ 計算練習</span>
+                        </div>
+                        <div class="bg-amber-50 border-2 border-amber-400 text-amber-950 p-3.5 rounded-xl flex items-center gap-3">
+                            <span class="bg-amber-500 text-white w-7 h-7 rounded-full flex items-center justify-center shrink-0">4</span>
+                            <span>🎨 体験ラボ：0と1の隠し絵＆家のドット絵</span>
+                        </div>
+                        <div class="bg-amber-50 border-2 border-amber-400 text-amber-950 p-3.5 rounded-xl flex items-center gap-3">
+                            <span class="bg-amber-500 text-white w-7 h-7 rounded-full flex items-center justify-center shrink-0">5</span>
+                            <span>🖼️ テレビ・PCの格子画面 ＆ 解像度(dpi)体験</span>
+                        </div>
+                        <div class="bg-emerald-600 text-white p-3.5 rounded-xl flex items-center gap-3 shadow-sm">
+                            <span class="bg-white text-emerald-800 w-7 h-7 rounded-full flex items-center justify-center shrink-0">6</span>
+                            <span>✅ クイズ・まとめ ＆ ドット絵制作アプリ</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== SLIDE 02 / 14: 【学習目標】 ===== -->
+        <section id="slide-1" class="slide-container hidden">
+            <div class="bg-white border border-slate-200 rounded-2xl p-6 md:p-8 shadow-md space-y-6">
+                <div class="border-b border-slate-200 pb-3 flex items-center justify-between">
+                    <span class="text-blue-600 font-bold tracking-wider text-sm md:text-base">SLIDE 02 / 14</span>
+                    <span class="bg-blue-50 text-blue-700 border border-blue-200 text-xs md:text-sm px-3 py-1 rounded-full font-bold">学習目標</span>
+                </div>
+                <h2 class="text-2xl md:text-3xl font-black text-slate-900 flex items-center gap-3">
+                    <i class="fa-solid fa-bullseye text-blue-600"></i> 今日の学習ゴール（めあて）
+                </h2>
+
+                <div class="bg-blue-50 border-2 border-blue-300 rounded-2xl p-4 text-center">
+                    <p class="text-base md:text-xl font-black text-blue-950">
+                        🎯 【目標】コンピュータにおける<ruby>表現<rt>ひょうげん</rt></ruby>の知識・<ruby>技能<rt>ぎのう</rt></ruby>を高め、日常や将来に活かせるようになる
+                    </p>
+                </div>
+
+                <div class="space-y-4">
+                    <div class="bg-slate-50 p-5 rounded-2xl border-2 border-slate-200 flex items-center space-x-4">
+                        <div class="bg-blue-600 text-white font-black rounded-xl px-4 py-2.5 text-base shrink-0">目標 1</div>
+                        <div class="flex-grow">
+                            <h3 class="font-bold text-lg md:text-xl text-slate-900">「アナログ」と「デジタル（デジタル化）」の違いを説明できる</h3>
+                            <p class="text-slate-700 text-sm md:text-base mt-1">連続した量（アナログ）と段階的な値（デジタル）の違いを知り、0と1で<ruby>統合的<rt>とうごうてき</rt></ruby>に処理する良さを理解しよう。</p>
+                        </div>
+                        <div class="hidden sm:flex text-3xl text-blue-600">
+                            <i class="fa-solid fa-wave-square"></i>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-50 p-5 rounded-2xl border-2 border-slate-200 flex items-center space-x-4">
+                        <div class="bg-amber-500 text-white font-black rounded-xl px-4 py-2.5 text-base shrink-0">目標 2</div>
+                        <div class="flex-grow">
+                            <h3 class="font-bold text-lg md:text-xl text-slate-900">2進数を手計算できるメリットを知り、10進数→2進数の計算をマスターできる</h3>
+                            <p class="text-slate-700 text-sm md:text-base mt-1">なぜ手計算が必要なのかを理解した上で、「すだれ算（2で割り続ける方法）」を使って自力で計算できるようになろう。</p>
+                        </div>
+                        <div class="hidden sm:flex text-3xl text-amber-500">
+                            <i class="fa-solid fa-calculator"></i>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-50 p-5 rounded-2xl border-2 border-slate-200 flex items-center space-x-4">
+                        <div class="bg-emerald-600 text-white font-black rounded-xl px-4 py-2.5 text-base shrink-0">目標 3</div>
+                        <div class="flex-grow">
+                            <h3 class="font-bold text-lg md:text-xl text-slate-900">テレビやPC画面の仕組みである<ruby>画素<rt>がそ</rt></ruby>（ドット）と<ruby>解像度<rt>かいぞうど</rt></ruby>（dpi）を学び、ドット絵を制作できる</h3>
+                            <p class="text-slate-700 text-sm md:text-base mt-1">スマホの容量節約や印刷失敗を防ぐ知識を学び、最後の制作アプリでオリジナル作品を作ろう。</p>
+                        </div>
+                        <div class="hidden sm:flex text-3xl text-emerald-600">
+                            <i class="fa-solid fa-table-cells"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== SLIDE 03 / 14: 【デジタル化】アナログとデジタルの違い ===== -->
+        <section id="slide-2" class="slide-container hidden">
+            <div class="bg-white border border-slate-200 rounded-2xl p-6 md:p-8 shadow-md space-y-5">
+                <div class="border-b border-slate-200 pb-3 flex items-center justify-between">
+                    <span class="text-blue-600 font-bold tracking-wider text-sm md:text-base">SLIDE 03 / 14</span>
+                    <span class="bg-blue-50 text-blue-700 border border-blue-200 text-xs md:text-sm px-3 py-1 rounded-full font-bold">１、デジタル化</span>
+                </div>
+                <h2 class="text-xl md:text-3xl font-black text-slate-900 flex items-center gap-2">
+                    <i class="fa-solid fa-arrows-left-right text-blue-600"></i> デジタル化とは？（アナログとデジタルの違い）
+                </h2>
+
+                <div class="bg-blue-50/80 border-2 border-blue-300 rounded-2xl p-4 text-xs md:text-base font-bold text-slate-800">
+                    💡 <strong>デジタル化</strong>：アナログのものをコンピュータで処理しやすい<strong>「0と1の2種類の組み合わせ（2<ruby>進数<rt>しんすう</rt></ruby>）」</strong>に変換すること。文字・静止画・音声・動画などすべての情報を<ruby>統合的<rt>とうごうてき</rt></ruby>に処理できるようになります！
+                </div>
+
+                <div class="grid md:grid-cols-2 gap-5">
+                    <div class="bg-rose-50/60 border-2 border-rose-300 rounded-2xl p-4 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <span class="bg-rose-600 text-white font-black px-3.5 py-1 rounded-full text-sm">アナログ（連続した量）</span>
+                            <span class="text-xs font-bold text-rose-800">切れ目がない！</span>
+                        </div>
+                        <p class="text-xs md:text-sm font-bold text-slate-800">
+                            切れ目のない<strong>連続した量</strong>で表現する方式です。
+                        </p>
+                        <svg viewBox="0 0 320 115" class="w-full h-28 bg-white rounded-xl border border-rose-200">
+                            <rect x="24" y="12" width="32" height="90" rx="14" fill="#fef3c7" stroke="#b45309" stroke-width="2"/>
+                            <circle cx="40" cy="86" r="9" fill="#ef4444"/>
+                            <rect x="37" y="34" width="6" height="52" fill="#ef4444" class="animate-glow"/>
+                            <line x1="28" y1="30" x2="35" y2="30" stroke="#78350f" stroke-width="1.5"/>
+                            <line x1="28" y1="45" x2="35" y2="45" stroke="#78350f" stroke-width="1.5"/>
+                            <line x1="28" y1="60" x2="35" y2="60" stroke="#78350f" stroke-width="1.5"/>
+                            <text x="66" y="32" font-size="11" font-weight="900" fill="#be123c">🌡️ 普通の温度計</text>
+                            <text x="66" y="48" font-size="10" font-weight="bold" fill="#475569">赤い液が連続的に上下する</text>
+                            <rect x="66" y="60" width="242" height="42" rx="8" fill="#fff1f2" stroke="#fda4af" stroke-width="1.5"/>
+                            <text x="187" y="77" text-anchor="middle" font-size="10" font-weight="900" fill="#9f1239">身の回りのアナログ機器</text>
+                            <text x="187" y="93" text-anchor="middle" font-size="10" font-weight="bold" fill="#334155">📷 フィルムカメラ / 💿 レコード / ☎️ 黒電話</text>
+                        </svg>
+                    </div>
+
+                    <div class="bg-sky-50/60 border-2 border-sky-300 rounded-2xl p-4 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <span class="bg-blue-600 text-white font-black px-3.5 py-1 rounded-full text-sm">デジタル（段階的な値）</span>
+                            <span class="text-xs font-bold text-blue-800">数値でハッキリ！</span>
+                        </div>
+                        <p class="text-xs md:text-sm font-bold text-slate-800">
+                            切れ目のある<strong>段階的な値（数値）</strong>で表現する方式です。
+                        </p>
+                        <svg viewBox="0 0 320 115" class="w-full h-28 bg-white rounded-xl border border-sky-200">
+                            <rect x="14" y="16" width="76" height="82" rx="10" fill="#e2e8f0" stroke="#475569" stroke-width="2"/>
+                            <rect x="22" y="24" width="60" height="48" rx="4" fill="#ecfdf5" stroke="#0f172a" stroke-width="1.5"/>
+                            <text x="52" y="42" text-anchor="middle" font-size="11" font-weight="900" fill="#0f172a">10:00</text>
+                            <text x="52" y="62" text-anchor="middle" font-size="13" font-weight="900" fill="#0369a1">18.5℃</text>
+                            <text x="98" y="32" font-size="11" font-weight="900" fill="#1d4ed8">📟 デジタル温度計</text>
+                            <text x="98" y="48" font-size="10" font-weight="bold" fill="#475569">小数点単位など数値で表示</text>
+                            <rect x="98" y="60" width="210" height="42" rx="8" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.5"/>
+                            <text x="203" y="77" text-anchor="middle" font-size="10" font-weight="900" fill="#1e3a8a">身の回りのデジタル機器</text>
+                            <text x="203" y="93" text-anchor="middle" font-size="10" font-weight="bold" fill="#334155">📸 デジカメ / 💻 パソコン / 📱 スマホ</text>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== SLIDE 04 / 14: 【文字のデジタル化】文字コードと2進数 ===== -->
+        <section id="slide-3" class="slide-container hidden">
+            <div class="bg-white border border-slate-200 rounded-2xl p-6 md:p-8 shadow-md space-y-4">
+                <div class="border-b border-slate-200 pb-3 flex items-center justify-between">
+                    <span class="text-blue-600 font-bold tracking-wider text-sm md:text-base">SLIDE 04 / 14</span>
+                    <span class="bg-blue-50 text-blue-700 border border-blue-200 text-xs md:text-sm px-3 py-1 rounded-full font-bold">２、文字のデジタル化</span>
+                </div>
+                <h2 class="text-xl md:text-3xl font-black text-slate-900 flex items-center gap-2">
+                    <i class="fa-solid fa-font text-blue-600"></i> 文字はどうやって「0と1」になるの？（文字コード）
+                </h2>
+
+                <div class="grid md:grid-cols-12 gap-5 items-center">
+                    <div class="md:col-span-7 bg-slate-900 p-4 rounded-2xl border-2 border-slate-700 text-white space-y-2">
+                        <div class="text-xs font-black text-amber-300 flex items-center justify-between">
+                            <span>🔤 文字のデジタル化の流れ（例：「This is a pen.」）</span>
+                            <span class="text-sky-300">JIS X 0201 コード表</span>
+                        </div>
+                        <svg viewBox="0 0 430 205" class="w-full h-48 bg-slate-800 rounded-xl border border-slate-600">
+                            <rect x="85" y="10" width="260" height="32" rx="16" fill="#fbcfe8" stroke="#f472b6" stroke-width="2"/>
+                            <text x="215" y="31" text-anchor="middle" font-size="16" font-weight="900" fill="#831843">T  h  i  s     i  s     a     p  e  n  .</text>
+
+                            <line x1="215" y1="43" x2="215" y2="62" stroke="#38bdf8" stroke-width="2.5" class="animate-flow"/>
+
+                            <rect x="16" y="64" width="398" height="34" rx="8" fill="#eff6ff" stroke="#3b82f6" stroke-width="2"/>
+                            <text x="215" y="77" text-anchor="middle" font-size="9" font-weight="900" fill="#1d4ed8">① 1文字ずつ決められた番号（文字コード：10進数）に置き換える</text>
+                            <text x="215" y="92" text-anchor="middle" font-size="10" font-weight="900" fill="#0f172a">84 , 104 , 105 , 115 , 32 , 105 , 115 , 32 , 97 , 32 , 112 , 101 , 110 , 46</text>
+
+                            <line x1="215" y1="99" x2="215" y2="118" stroke="#38bdf8" stroke-width="2.5" class="animate-flow"/>
+
+                            <rect x="16" y="120" width="398" height="44" rx="8" fill="#fef9c3" stroke="#eab308" stroke-width="2"/>
+                            <text x="215" y="133" text-anchor="middle" font-size="9" font-weight="900" fill="#854d0e">② さらに「0と1」の2進数データに変換して記憶！</text>
+                            <text x="215" y="147" text-anchor="middle" font-size="8.5" font-weight="900" fill="#0f172a">1010100, 1101000, 1101001, 1110011, 0100000, 1101001, 1110011,</text>
+                            <text x="215" y="159" text-anchor="middle" font-size="8.5" font-weight="900" fill="#0f172a">0100000, 1100001, 0100000, 1110000, 1100101, 1101110, 0101110</text>
+
+                            <line x1="215" y1="165" x2="215" y2="180" stroke="#10b981" stroke-width="2.5" class="animate-flow"/>
+                            <rect x="125" y="180" width="180" height="20" rx="6" fill="#059669"/>
+                            <text x="215" y="194" text-anchor="middle" font-size="10" font-weight="900" fill="#ffffff">💻 パソコンに記憶・画面に表示！</text>
+                        </svg>
+                    </div>
+
+                    <div class="md:col-span-5 bg-blue-50/70 p-4 rounded-2xl border-2 border-blue-200 space-y-3">
+                        <h3 class="text-base font-black text-blue-950 flex items-center gap-2">
+                            <i class="fa-solid fa-hand-pointer text-blue-600"></i> タップして文字を2進数にしてみよう！
+                        </h3>
+                        <p class="text-xs font-bold text-slate-700">
+                            私たちが普段使う「0〜9」の10個の数で表す世界が<strong>10進数</strong>、コンピュータが使う「0と1」の2個の数で表す世界が<strong>2進数</strong>です。
+                        </p>
+                        <div class="grid grid-cols-5 gap-1.5">
+                            <button type="button" onclick="showCharBinary('A', 65)" class="bg-white hover:bg-blue-600 hover:text-white border-2 border-blue-300 rounded-xl py-2 font-black text-base transition">A</button>
+                            <button type="button" onclick="showCharBinary('B', 66)" class="bg-white hover:bg-blue-600 hover:text-white border-2 border-blue-300 rounded-xl py-2 font-black text-base transition">B</button>
+                            <button type="button" onclick="showCharBinary('T', 84)" class="bg-white hover:bg-blue-600 hover:text-white border-2 border-blue-300 rounded-xl py-2 font-black text-base transition">T</button>
+                            <button type="button" onclick="showCharBinary('a', 97)" class="bg-white hover:bg-blue-600 hover:text-white border-2 border-blue-300 rounded-xl py-2 font-black text-base transition">a</button>
+                            <button type="button" onclick="showCharBinary('m', 109)" class="bg-white hover:bg-blue-600 hover:text-white border-2 border-blue-300 rounded-xl py-2 font-black text-base transition">m</button>
+                        </div>
+                        <div id="char-demo-result" class="bg-white p-3.5 rounded-xl border-2 border-blue-300 text-center space-y-1">
+                            <div class="text-xs font-bold text-slate-500">文字「<span class="text-blue-700 font-black">T</span>」の文字コード変換</div>
+                            <div class="text-sm font-black text-slate-800">10進数：<span class="text-blue-700 text-lg">84</span></div>
+                            <div class="text-sm font-black text-slate-800">2進数：<span class="bg-amber-100 text-amber-950 px-2.5 py-0.5 rounded-lg text-lg tracking-wider">1010100</span></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== SLIDE 05 / 14: 【体験ラボ①】2進数変換マシン＆日付デジタル化 ===== -->
+        <section id="slide-4" class="slide-container hidden">
+            <div class="bg-white border border-slate-200 rounded-2xl p-6 md:p-8 shadow-md space-y-4">
+                <div class="border-b border-slate-200 pb-3 flex items-center justify-between">
+                    <span class="text-blue-600 font-bold tracking-wider text-sm md:text-base">SLIDE 05 / 14</span>
+                    <span class="bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs md:text-sm px-3 py-1 rounded-full font-bold">体験ラボ①：デジタル化してみよう</span>
+                </div>
+                <h2 class="text-xl md:text-2xl font-black text-slate-900 flex items-center gap-2">
+                    <i class="fa-solid fa-sliders text-blue-600"></i> 2進数変換マシン（12・20・23・31）＆ 今日の日付をデジタル化
+                </h2>
+
+                <div class="grid md:grid-cols-12 gap-5 items-stretch">
+                    <div class="md:col-span-7 bg-slate-900 text-white rounded-2xl p-4 border-2 border-slate-700 flex flex-col justify-between space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="text-xs font-black text-amber-300">🎛️ プリント問題ボタンかスライダーで変換しよう！</span>
+                            <div class="flex flex-wrap gap-1.5">
+                                <button type="button" onclick="setDecValue(12)" class="bg-blue-600 hover:bg-blue-500 px-2.5 py-1 rounded-lg text-xs font-black">① 12</button>
+                                <button type="button" onclick="setDecValue(20)" class="bg-blue-600 hover:bg-blue-500 px-2.5 py-1 rounded-lg text-xs font-black">② 20</button>
+                                <button type="button" onclick="setDecValue(23)" class="bg-blue-600 hover:bg-blue-500 px-2.5 py-1 rounded-lg text-xs font-black">③ 23</button>
+                                <button type="button" onclick="setDecValue(31)" class="bg-blue-600 hover:bg-blue-500 px-2.5 py-1 rounded-lg text-xs font-black">④ 31</button>
+                            </div>
+                        </div>
+
+                        <div class="bg-slate-800 p-3 rounded-xl border border-slate-600 space-y-2">
+                            <div class="flex items-center justify-between">
+                                <span class="text-sm font-bold text-slate-300">10進数の数：<strong id="dec-val-display" class="text-2xl text-amber-300 ml-1">12</strong></span>
+                                <span class="text-sm font-bold text-slate-300">2進数：<strong id="bin-val-display" class="text-2xl text-sky-400 tracking-widest ml-1">1100</strong></span>
+                            </div>
+                            <input type="range" id="dec-slider" min="1" max="63" value="12" class="w-full bg-slate-600 rounded-lg appearance-none cursor-pointer">
+                        </div>
+
+                        <div class="space-y-1">
+                            <div class="text-[11px] font-bold text-slate-300 text-center">💡 10進数から変換された2進数ランプ（1＝💡ON ／ 0＝OFF）</div>
+                            <div class="grid grid-cols-6 gap-1.5" id="bit-switches-grid"></div>
+                        </div>
+
+                        <div id="division-steps-box" class="bg-slate-800/90 p-2.5 rounded-xl border border-slate-600 text-xs font-mono text-emerald-300 leading-relaxed">
+                            12 ÷ 2 ＝ 6 余り 0 ／ 6 ÷ 2 ＝ 3 余り 0 ／ 3 ÷ 2 ＝ 1 余り 1 → 下から並べて「1100」
+                        </div>
+                    </div>
+
+                    <div class="md:col-span-5 bg-blue-50/70 p-4 rounded-2xl border-2 border-blue-200 flex flex-col justify-between space-y-3">
+                        <div class="space-y-2">
+                            <h3 class="text-base font-black text-blue-950 flex items-center gap-2">
+                                <i class="fa-solid fa-calendar-days text-blue-600"></i> 今日の日付を2進数で表してみよう！
+                            </h3>
+                            <p class="text-xs font-bold text-slate-700">
+                                今日の日付（令和○年○月○日）を入力すると、リアルタイムで2進数にデジタル化されます！
+                            </p>
+
+                            <div class="grid grid-cols-3 gap-2 text-center">
+                                <div class="bg-white p-2 rounded-xl border border-blue-200">
+                                    <label class="block text-[11px] font-black text-slate-600">令和（年）</label>
+                                    <input type="number" id="input-reiwa-y" min="1" max="30" value="8" class="w-full text-center font-black text-lg text-blue-700 border-b-2 border-blue-400 focus:outline-none mt-1">
+                                </div>
+                                <div class="bg-white p-2 rounded-xl border border-blue-200">
+                                    <label class="block text-[11px] font-black text-slate-600">月（1〜12）</label>
+                                    <input type="number" id="input-reiwa-m" min="1" max="12" value="12" class="w-full text-center font-black text-lg text-blue-700 border-b-2 border-blue-400 focus:outline-none mt-1">
+                                </div>
+                                <div class="bg-white p-2 rounded-xl border border-blue-200">
+                                    <label class="block text-[11px] font-black text-slate-600">日（1〜31）</label>
+                                    <input type="number" id="input-reiwa-d" min="1" max="31" value="11" class="w-full text-center font-black text-lg text-blue-700 border-b-2 border-blue-400 focus:outline-none mt-1">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bg-white p-3.5 rounded-2xl border-2 border-blue-300 space-y-2">
+                            <div class="text-xs font-black text-slate-500 text-center">✨ デジタル化（2進数）された日付 ✨</div>
+                            <div class="grid grid-cols-3 gap-2 text-center">
+                                <div class="bg-amber-50 border border-amber-300 rounded-xl p-2">
+                                    <div class="text-[10px] font-bold text-slate-500">令和年</div>
+                                    <div id="bin-reiwa-y" class="font-black text-base text-amber-950 tracking-wider">1000</div>
+                                </div>
+                                <div class="bg-amber-50 border border-amber-300 rounded-xl p-2">
+                                    <div class="text-[10px] font-bold text-slate-500">月</div>
+                                    <div id="bin-reiwa-m" class="font-black text-base text-amber-950 tracking-wider">1100</div>
+                                </div>
+                                <div class="bg-amber-50 border border-amber-300 rounded-xl p-2">
+                                    <div class="text-[10px] font-bold text-slate-500">日</div>
+                                    <div id="bin-reiwa-d" class="font-black text-base text-amber-950 tracking-wider">1011</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== SLIDE 06 / 14: 【2進数の仕組み】10進数→2進数の計算方法（すだれ算） ===== -->
+        <section id="slide-5" class="slide-container hidden">
+            <div class="bg-white border border-slate-200 rounded-2xl p-6 md:p-8 shadow-md space-y-4">
+                <div class="border-b border-slate-200 pb-3 flex items-center justify-between">
+                    <span class="text-blue-600 font-bold tracking-wider text-sm md:text-base">SLIDE 06 / 14</span>
+                    <span class="bg-amber-50 text-amber-800 border border-amber-200 text-xs md:text-sm px-3 py-1 rounded-full font-bold">10進数→2進数の計算ルール</span>
+                </div>
+                <h2 class="text-xl md:text-3xl font-black text-slate-900 flex items-center gap-2">
+                    <i class="fa-solid fa-divide text-blue-600"></i> 10進数 ➔ 2進数の計算方法：「すだれ算（2で割り続ける）」
+                </h2>
+
+                <div class="grid md:grid-cols-12 gap-5 items-center">
+                    <div class="md:col-span-6 bg-slate-900 text-white rounded-2xl p-4 border-2 border-slate-700 space-y-2">
+                        <div class="text-xs font-black text-amber-300 flex items-center justify-between">
+                            <span>10進数 → 2進数（例：「109」を2で割り続ける）</span>
+                            <span class="text-emerald-300">すだれ算</span>
+                        </div>
+                        <svg viewBox="0 0 360 225" class="w-full h-52 bg-slate-800 rounded-xl border border-slate-600">
+                            <text x="115" y="20" text-anchor="middle" font-size="11" font-weight="900" fill="#4ade80">10進数</text>
+                            <text x="215" y="20" text-anchor="middle" font-size="11" font-weight="900" fill="#f472b6">余り</text>
+
+                            <text x="72" y="42" font-size="13" font-weight="900" fill="#e2e8f0">2 )</text>
+                            <line x1="94" y1="47" x2="148" y2="47" stroke="#94a3b8" stroke-width="2"/>
+                            <text x="120" y="42" text-anchor="middle" font-size="13" font-weight="900" fill="#ffffff">109</text>
+                            <text x="205" y="42" font-size="13" font-weight="900" fill="#facc15">・・・ 1</text>
+
+                            <text x="72" y="68" font-size="13" font-weight="900" fill="#e2e8f0">2 )</text>
+                            <line x1="94" y1="73" x2="148" y2="73" stroke="#94a3b8" stroke-width="2"/>
+                            <text x="120" y="68" text-anchor="middle" font-size="13" font-weight="900" fill="#ffffff">54</text>
+                            <text x="205" y="68" font-size="13" font-weight="900" fill="#38bdf8">・・・ 0</text>
+
+                            <text x="72" y="94" font-size="13" font-weight="900" fill="#e2e8f0">2 )</text>
+                            <line x1="94" y1="99" x2="148" y2="99" stroke="#94a3b8" stroke-width="2"/>
+                            <text x="120" y="94" text-anchor="middle" font-size="13" font-weight="900" fill="#ffffff">27</text>
+                            <text x="205" y="94" font-size="13" font-weight="900" fill="#facc15">・・・ 1</text>
+
+                            <text x="72" y="120" font-size="13" font-weight="900" fill="#e2e8f0">2 )</text>
+                            <line x1="94" y1="125" x2="148" y2="125" stroke="#94a3b8" stroke-width="2"/>
+                            <text x="120" y="120" text-anchor="middle" font-size="13" font-weight="900" fill="#ffffff">13</text>
+                            <text x="205" y="120" font-size="13" font-weight="900" fill="#facc15">・・・ 1</text>
+
+                            <text x="72" y="146" font-size="13" font-weight="900" fill="#e2e8f0">2 )</text>
+                            <line x1="94" y1="151" x2="148" y2="151" stroke="#94a3b8" stroke-width="2"/>
+                            <text x="120" y="146" text-anchor="middle" font-size="13" font-weight="900" fill="#ffffff">6</text>
+                            <text x="205" y="146" font-size="13" font-weight="900" fill="#38bdf8">・・・ 0</text>
+
+                            <text x="72" y="172" font-size="13" font-weight="900" fill="#e2e8f0">2 )</text>
+                            <line x1="94" y1="177" x2="148" y2="177" stroke="#94a3b8" stroke-width="2"/>
+                            <text x="120" y="172" text-anchor="middle" font-size="13" font-weight="900" fill="#ffffff">3</text>
+                            <text x="205" y="172" font-size="13" font-weight="900" fill="#facc15">・・・ 1</text>
+
+                            <text x="120" y="196" text-anchor="middle" font-size="14" font-weight="900" fill="#facc15">1</text>
+
+                            <path d="M134,194 Q275,194 275,38" fill="none" stroke="#f472b6" stroke-width="3" class="animate-flow"/>
+                            <polygon points="275,30 269,42 281,42" fill="#f472b6"/>
+                            <text x="315" y="115" text-anchor="middle" font-size="10" font-weight="900" fill="#f472b6">下から順に</text>
+                            <text x="315" y="130" text-anchor="middle" font-size="10" font-weight="900" fill="#f472b6">並べる！</text>
+
+                            <text x="180" y="217" text-anchor="middle" font-size="12" font-weight="900" fill="#fde047">下から順に並べると 1101101 となる！</text>
+                        </svg>
+                    </div>
+
+                    <div class="md:col-span-6 space-y-3">
+                        <div class="bg-blue-50 border-2 border-blue-300 rounded-2xl p-4 space-y-2 text-xs md:text-sm font-bold text-slate-800">
+                            <div class="text-base font-black text-blue-950">📝 すだれ算の3ステップ手順</div>
+                            <ol class="space-y-1.5 list-decimal list-inside">
+                                <li>変換したい10進数を<strong>「2」で割り</strong>、下に「商（答え）」、右に<strong>「余り（0か1）」</strong>を書く。</li>
+                                <li>商が<strong>「1」になるまで</strong>、同じように2で割り続ける。</li>
+                                <li>最後の商<strong>「1」からスタートして、余りを下から上へ順に並べる</strong>と完成！</li>
+                            </ol>
+                        </div>
+
+                        <div class="bg-amber-50 border-2 border-amber-300 rounded-2xl p-4 space-y-2">
+                            <div class="text-xs md:text-sm font-black text-amber-950">⚠️ テストでミスを防ぐ！3つのチェックポイント</div>
+                            <ul class="space-y-1.5 text-xs md:text-sm font-bold text-slate-800">
+                                <li class="bg-white px-3 py-1.5 rounded-xl border border-amber-200">
+                                    ✅ 割り切れたときも<strong>「余り 0」を必ず書く！</strong>（書き忘れると桁がずれる）
+                                </li>
+                                <li class="bg-white px-3 py-1.5 rounded-xl border border-amber-200">
+                                    ✅ 並べる向きは<strong>「最後の商 1 ➔ 下から上」</strong>！（逆向きに読まないように注意）
+                                </li>
+                                <li class="bg-white px-3 py-1.5 rounded-xl border border-amber-200">
+                                    ✅ かんたん検算：元の数が<strong>偶数なら一番右は「0」</strong>、<strong>奇数なら「1」</strong>になる！
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== SLIDE 07 / 14: なぜ2進数を手計算できるようになると良いのか？ ===== -->
+        <section id="slide-6" class="slide-container hidden">
+            <div class="bg-white border border-slate-200 rounded-2xl p-6 md:p-8 shadow-md space-y-5">
+                <div class="border-b border-slate-200 pb-3 flex items-center justify-between">
+                    <span class="text-blue-600 font-bold tracking-wider text-sm md:text-base">SLIDE 07 / 14</span>
+                    <span class="bg-rose-50 text-rose-700 border border-rose-200 text-xs md:text-sm px-3 py-1 rounded-full font-bold">学ぶ意味・メリット</span>
+                </div>
+                <h2 class="text-xl md:text-3xl font-black text-slate-900 flex items-center gap-2">
+                    <i class="fa-solid fa-lightbulb text-amber-500"></i> 「機械がやるのに、なぜ人間が2進数を手計算できると良いの？」
+                </h2>
+
+                <div class="bg-amber-50 border-2 border-amber-300 rounded-2xl p-4 text-xs md:text-base font-bold text-slate-800">
+                    🤔 「電卓やパソコンが一瞬で変換してくれるなら、手計算なんて覚えなくていいじゃん！」と思うかもしれません。でも、<strong>仕組みを自分で計算できる人</strong>には、こんな大きなメリットがあります！
+                </div>
+
+                <div class="grid md:grid-cols-3 gap-4">
+                    <!-- 理由1 -->
+                    <div class="bg-blue-50/70 border-2 border-blue-300 rounded-2xl p-4 space-y-2 flex flex-col justify-between">
+                        <div class="space-y-1.5">
+                            <span class="bg-blue-600 text-white text-xs font-black px-2.5 py-0.5 rounded-full">メリット ①</span>
+                            <h3 class="font-black text-slate-900 text-base md:text-lg">「なぜその数字で限界になるか」がすぐわかる！</h3>
+                            <p class="text-xs md:text-sm text-slate-800 font-medium leading-relaxed">
+                                ゲームの所持金やステータス上限が<strong>「255」や「65535」</strong>だったり、色の明るさが<strong>「0〜255（256段階）」</strong>だったりするのは、8桁（255 ➔ 11111111）や16桁の2進数で表しているからです。桁数の感覚が身につきます。
+                            </p>
+                        </div>
+                        <div class="bg-white border border-blue-200 rounded-xl p-2 text-center text-xs font-black text-blue-900">
+                            🎮 10進数 255 ➔ 2進数 11111111（8bit最大値）！
+                        </div>
+                    </div>
+
+                    <!-- 理由2 -->
+                    <div class="bg-emerald-50/70 border-2 border-emerald-300 rounded-2xl p-4 space-y-2 flex flex-col justify-between">
+                        <div class="space-y-1.5">
+                            <span class="bg-emerald-600 text-white text-xs font-black px-2.5 py-0.5 rounded-full">メリット ②</span>
+                            <h3 class="font-black text-slate-900 text-base md:text-lg">プログラムや電子工作の「バグ（不具合）」を見抜ける！</h3>
+                            <p class="text-xs md:text-sm text-slate-800 font-medium leading-relaxed">
+                                センサーのON/OFF、LEDの点灯制御、ロボットの通信エラーなどでは<strong>0と1の並び</strong>を直接確認します。手計算ができると「どのビットが間違っているか」を自分の頭で原因特定できます。
+                            </p>
+                        </div>
+                        <div class="bg-white border border-emerald-200 rounded-xl p-2 text-center text-xs font-black text-emerald-900">
+                            🤖 機械任せにせずエラーを自力で直せる！
+                        </div>
+                    </div>
+
+                    <!-- 理由3 -->
+                    <div class="bg-purple-50/70 border-2 border-purple-300 rounded-2xl p-4 space-y-2 flex flex-col justify-between">
+                        <div class="space-y-1.5">
+                            <span class="bg-purple-600 text-white text-xs font-black px-2.5 py-0.5 rounded-full">メリット ③</span>
+                            <h3 class="font-black text-slate-900 text-base md:text-lg">高校「情報Ⅰ」・IT資格・AI時代の基礎力になる！</h3>
+                            <p class="text-xs md:text-sm text-slate-800 font-medium leading-relaxed">
+                                高校の必修科目「情報Ⅰ」や大学入試、国家資格（ITパスポート等）では2進数計算が<strong>出題されやすいです</strong>。今のうちに「2で割って0と1に変換する」計算に慣れておくと将来ずっと武器になります！
+                            </p>
+                        </div>
+                        <div class="bg-white border border-purple-200 rounded-xl p-2 text-center text-xs font-black text-purple-900">
+                            🎓 高校・大学入試・IT資格でも大活躍！
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== SLIDE 08 / 14: 【計算トレーニング】10進数→2進数 ランダム計算問題 ===== -->
+        <section id="slide-7" class="slide-container hidden">
+            <div class="bg-white border border-slate-200 rounded-2xl p-6 md:p-8 shadow-md space-y-4">
+                <div class="border-b border-slate-200 pb-3 flex items-center justify-between">
+                    <span class="text-blue-600 font-bold tracking-wider text-sm md:text-base">SLIDE 08 / 14</span>
+                    <span class="bg-amber-50 text-amber-800 border border-amber-200 text-xs md:text-sm px-3 py-1 rounded-full font-bold">10進数→2進数 計算トレーニング</span>
+                </div>
+
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <h2 class="text-xl md:text-3xl font-black text-slate-900 flex items-center gap-2">
+                        <i class="fa-solid fa-calculator text-blue-600"></i> 10進数 ➔ 2進数 計算問題（ランダム出題）
+                    </h2>
+                    <div class="flex items-center gap-2">
+                        <span id="bin-calc-score-badge" class="bg-emerald-100 text-emerald-900 border border-emerald-300 px-3 py-1 rounded-full text-xs md:text-sm font-black">
+                            正解数: 0 問
+                        </span>
+                        <button type="button" onclick="generateBinaryCalcProblem()" class="bg-blue-600 hover:bg-blue-700 active:scale-95 text-white font-black px-4 py-2 rounded-xl text-xs md:text-sm shadow transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-shuffle"></i> 別の問題を出す
+                        </button>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-100 p-3 rounded-xl border border-slate-300">
+                    <div class="flex flex-wrap items-center gap-1.5 text-xs font-black">
+                        <span class="text-slate-600 mr-1">出題レベル:</span>
+                        <button type="button" id="lvl-btn-1" onclick="setBinCalcLevel(1)" class="bg-blue-600 text-white px-3 py-1.5 rounded-lg shadow">初級（4〜15）</button>
+                        <button type="button" id="lvl-btn-2" onclick="setBinCalcLevel(2)" class="bg-white text-slate-700 border border-slate-300 px-3 py-1.5 rounded-lg">中級（16〜63）</button>
+                        <button type="button" id="lvl-btn-3" onclick="setBinCalcLevel(3)" class="bg-white text-slate-700 border border-slate-300 px-3 py-1.5 rounded-lg">上級（64〜255）</button>
+                    </div>
+                    <button type="button" id="toggle-hint-cards-btn" onclick="toggleHintCards()" class="bg-amber-400 hover:bg-amber-300 text-slate-950 font-black px-3 py-1.5 rounded-lg text-xs border border-amber-500">
+                        📝 すだれ算の手順ヒントを表示
+                    </button>
+                </div>
+
+                <div id="hint-cards-bar" class="hidden bg-amber-50 border-2 border-amber-300 rounded-xl p-3">
+                    <div class="grid sm:grid-cols-3 gap-2 text-xs font-bold text-slate-800">
+                        <div class="bg-white border border-amber-400 rounded-lg p-2">
+                            <span class="text-amber-700 font-black block">① 2で割り続ける</span>
+                            商が「1」になるまで2で割り、毎回「余り（0か1）」を書く。
+                        </div>
+                        <div class="bg-white border border-amber-400 rounded-lg p-2">
+                            <span class="text-amber-700 font-black block">② 下から上に並べる</span>
+                            最後の商「1」から始めて、余りを下から上へ順に並べる。
+                        </div>
+                        <div class="bg-white border border-amber-400 rounded-lg p-2">
+                            <span class="text-amber-700 font-black block">③ かんたん検算</span>
+                            元の10進数が偶数なら一番右は「0」、奇数なら「1」！
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-blue-50/70 border-2 border-blue-300 rounded-2xl p-5 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <span id="bin-calc-mode-tag" class="bg-blue-600 text-white text-xs font-black px-3 py-1 rounded-full">10進数 ➔ 2進数 に変換</span>
+                        <span class="text-xs font-bold text-slate-600">👇 正しい答えをタップしよう！</span>
+                    </div>
+
+                    <h3 id="bin-calc-question-text" class="text-2xl md:text-4xl font-black text-slate-900 text-center py-2 tracking-wide">
+                        10進数の「 13 」を 2進数 にすると？
+                    </h3>
+
+                    <div id="bin-calc-options-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+
+                    <div id="bin-calc-feedback-box" class="hidden p-4 rounded-xl border-2 text-sm md:text-base font-bold"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== SLIDE 09 / 14: 【体験ラボ②】16×16漢字デコード＆家の符号化 ===== -->
+        <section id="slide-8" class="slide-container hidden">
+            <div class="bg-white border border-slate-200 rounded-2xl p-6 md:p-8 shadow-md space-y-4">
+                <div class="border-b border-slate-200 pb-3 flex items-center justify-between">
+                    <span class="text-blue-600 font-bold tracking-wider text-sm md:text-base">SLIDE 09 / 14</span>
+                    <span class="bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs md:text-sm px-3 py-1 rounded-full font-bold">体験ラボ②：文字と絵の0・1変換</span>
+                </div>
+                <h2 class="text-xl md:text-2xl font-black text-slate-900 flex items-center gap-2">
+                    <i class="fa-solid fa-table-cells-large text-blue-600"></i> 0と1から文字をアナログに戻そう ＆ 家をデジタル化しよう！
+                </h2>
+
+                <div class="grid md:grid-cols-12 gap-5 items-start">
+                    <div class="md:col-span-6 bg-slate-50 p-4 rounded-2xl border-2 border-slate-300 space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs md:text-sm font-black text-blue-950">① 「1」を塗って隠れた文字を出現させよう！（16×16）</span>
+                            <button type="button" id="reveal-char-btn" onclick="toggleRevealCharGrid()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-black px-3 py-1.5 rounded-xl shadow">
+                                ✨ 一気に「1」を塗る
+                            </button>
+                        </div>
+                        <p class="text-[11px] font-bold text-slate-600">
+                            マス目をタップして「1」のマスを黒く塗るか、「一気に1を塗る」を押すと、ある漢字2文字が浮かび上がります！
+                        </p>
+                        <div class="flex justify-center">
+                            <div id="char-16x16-grid" class="grid grid-cols-16 border-2 border-slate-700 bg-white w-64 h-64 sm:w-72 sm:h-72" style="grid-template-columns: repeat(16, minmax(0, 1fr));"></div>
+                        </div>
+                    </div>
+
+                    <div class="md:col-span-6 bg-amber-50/60 p-4 rounded-2xl border-2 border-amber-300 space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs md:text-sm font-black text-amber-950">② 下の「家」をデジタル化（0と1）してみよう！（8×8）</span>
+                            <div class="flex gap-1">
+                                <button type="button" onclick="presetHouseGrid()" class="bg-amber-500 hover:bg-amber-600 text-white text-xs font-black px-2.5 py-1.5 rounded-xl shadow">
+                                    🏠 お手本の家
+                                </button>
+                                <button type="button" onclick="clearHouseGrid()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-black px-2.5 py-1.5 rounded-xl">
+                                    クリア
+                                </button>
+                            </div>
+                        </div>
+                        <p class="text-[11px] font-bold text-slate-700">
+                            左の8×8マスをタップして塗ると、右側にリアルタイムで「0と1のデジタルデータ」が生成されます！
+                        </p>
+
+                        <div class="grid grid-cols-12 gap-2 items-center pt-1">
+                            <div class="col-span-6 flex justify-center">
+                                <div id="house-8x8-grid" class="grid grid-cols-8 border-2 border-slate-800 bg-white w-44 h-44 sm:w-48 sm:h-48"></div>
+                            </div>
+                            <div class="col-span-6 bg-slate-900 text-emerald-300 p-2.5 rounded-xl border border-slate-700 font-mono text-xs sm:text-sm leading-snug text-center">
+                                <div class="text-[10px] text-amber-300 font-sans font-bold mb-1">生成された0と1データ</div>
+                                <div id="house-binary-output" class="tracking-widest font-bold"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== SLIDE 10 / 14: 【画素と解像度】テレビ・PC画面とdpiとは ===== -->
+        <section id="slide-9" class="slide-container hidden">
+            <div class="bg-white border border-slate-200 rounded-2xl p-6 md:p-8 shadow-md space-y-4">
+                <div class="border-b border-slate-200 pb-3 flex items-center justify-between">
+                    <span class="text-blue-600 font-bold tracking-wider text-sm md:text-base">SLIDE 10 / 14</span>
+                    <span class="bg-blue-50 text-blue-700 border border-blue-200 text-xs md:text-sm px-3 py-1 rounded-full font-bold">３、画素（ピクセル）数と解像度</span>
+                </div>
+                <h2 class="text-2xl md:text-3xl font-black text-slate-900 flex items-center gap-2">
+                    <i class="fa-solid fa-image text-blue-600"></i> 画像の仕組み：<ruby>画素<rt>がそ</rt></ruby>（ピクセル）と<ruby>解像度<rt>かいぞうど</rt></ruby>（dpi）
+                </h2>
+
+                <!-- テレビやパソコンの画面もよく見ると格子状であることの説明 -->
+                <div class="bg-sky-50 border-2 border-sky-300 rounded-2xl p-3.5 text-xs md:text-sm font-bold text-slate-800 flex flex-col sm:flex-row sm:items-center gap-2">
+                    <span class="bg-sky-600 text-white px-3 py-1 rounded-full text-xs font-black shrink-0 self-start sm:self-center">📺 身近な発見！</span>
+                    <span>私たちが普段見ている<strong>テレビ・パソコン・スマホの画面</strong>も、虫めがねやスマホのカメラで拡大してよく見ると、実は<strong>小さな四角い格子（赤・緑・青の光の粒＝画素）がびっしり並んだ「格子状」</strong>になっています！</span>
+                </div>
+
+                <div class="grid md:grid-cols-3 gap-4">
+                    <div class="bg-blue-50/70 border-2 border-blue-300 rounded-2xl p-4 space-y-1.5">
+                        <span class="bg-blue-600 text-white text-xs font-black px-2.5 py-0.5 rounded-full">キーワード ①</span>
+                        <h3 class="font-black text-slate-900 text-base md:text-lg"><ruby>画素<rt>がそ</rt></ruby>（ピクセル）</h3>
+                        <p class="text-xs md:text-sm text-slate-800 font-medium leading-relaxed">
+                            コンピュータやテレビ・PC画面では画像を<ruby>格子状<rt>こうしじょう</rt></ruby>に分けて、格子の集まりで表します。その<strong>格子の一つひとつ</strong>を<strong>画素（ピクセル）</strong>といいます。
+                        </p>
+                    </div>
+
+                    <div class="bg-amber-50/70 border-2 border-amber-300 rounded-2xl p-4 space-y-1.5">
+                        <span class="bg-amber-500 text-white text-xs font-black px-2.5 py-0.5 rounded-full">キーワード ②</span>
+                        <h3 class="font-black text-slate-900 text-base md:text-lg">ドット と <ruby>画素数<rt>がそすう</rt></ruby></h3>
+                        <p class="text-xs md:text-sm text-slate-800 font-medium leading-relaxed">
+                            画素は<strong>ドット</strong>という単位で表し、デジタルカメラやディスプレイ（テレビ・PC画面）の性能を表す要素の一つです。この<strong>値が高ければ高いほど性能が良い</strong>です。
+                        </p>
+                    </div>
+
+                    <div class="bg-emerald-50/70 border-2 border-emerald-300 rounded-2xl p-4 space-y-1.5">
+                        <span class="bg-emerald-600 text-white text-xs font-black px-2.5 py-0.5 rounded-full">キーワード ③</span>
+                        <h3 class="font-black text-slate-900 text-base md:text-lg"><ruby>解像度<rt>かいぞうど</rt></ruby>（dpi）</h3>
+                        <p class="text-xs md:text-sm text-slate-800 font-medium leading-relaxed">
+                            画像の<strong>きめ細かさ</strong>のこと。<strong>1インチ（2.54cm）</strong>を何個の画素で表現しているかを示す <strong>dpi</strong>（dots per inch）で表し、<strong>大きいほどなめらか</strong>に見えます。
+                        </p>
+                    </div>
+                </div>
+
+                <div class="bg-slate-900 text-white rounded-2xl p-3.5 border-2 border-slate-700">
+                    <div class="text-xs md:text-sm font-black text-amber-300 text-center mb-1.5">
+                        🔍 解像度：dpi（dots per inch ＝ ドット・パー・インチ）の一例
+                    </div>
+                    <svg viewBox="0 0 560 132" class="w-full h-28 bg-slate-800 rounded-xl border border-slate-600">
+                        <text x="155" y="17" text-anchor="middle" font-size="11" font-weight="900" fill="#7dd3fc">10 dpi（＝ 1インチ当たり 10ドット）</text>
+                        <rect x="115" y="24" width="80" height="80" fill="#ffffff" stroke="#38bdf8" stroke-width="2"/>
+                        <rect x="131" y="32" width="16" height="16" fill="#334155"/>
+                        <rect x="123" y="48" width="32" height="16" fill="#334155"/>
+                        <rect x="131" y="64" width="32" height="24" fill="#334155"/>
+                        <rect x="131" y="88" width="8" height="16" fill="#334155"/>
+                        <rect x="155" y="88" width="8" height="16" fill="#334155"/>
+                        <rect x="171" y="56" width="8" height="24" fill="#334155"/>
+                        <ellipse cx="76" cy="54" rx="22" ry="15" fill="#ffffff"/>
+                        <text x="76" y="60" text-anchor="middle" font-size="14" font-weight="900" fill="#0f172a">？</text>
+                        <text x="155" y="121" text-anchor="middle" font-size="10" font-weight="bold" fill="#cbd5e1">◀─── 1インチ（2.54cm） ───▶</text>
+
+                        <path d="M250,64 L300,64" stroke="#facc15" stroke-width="3.5" class="animate-flow"/>
+                        <text x="275" y="54" text-anchor="middle" font-size="10" font-weight="900" fill="#fde047">細かくなる！</text>
+
+                        <text x="415" y="17" text-anchor="middle" font-size="11" font-weight="900" fill="#4ade80">20 dpi（＝ 1インチ当たり 20ドット）</text>
+                        <rect x="375" y="24" width="80" height="80" fill="#ffffff" stroke="#4ade80" stroke-width="2"/>
+                        <polygon points="391,30 399,44 387,44" fill="#1e293b"/>
+                        <polygon points="403,30 411,44 399,44" fill="#1e293b"/>
+                        <rect x="387" y="44" width="24" height="16" rx="3" fill="#1e293b"/>
+                        <rect x="391" y="60" width="28" height="26" rx="4" fill="#1e293b"/>
+                        <rect x="391" y="86" width="6" height="16" fill="#1e293b"/>
+                        <rect x="413" y="86" width="6" height="16" fill="#1e293b"/>
+                        <path d="M419,80 Q435,76 433,54" fill="none" stroke="#1e293b" stroke-width="5" stroke-linecap="round"/>
+                        <ellipse cx="334" cy="54" rx="28" ry="15" fill="#ffffff"/>
+                        <text x="334" y="59" text-anchor="middle" font-size="11" font-weight="900" fill="#0f172a">にゃあ</text>
+                        <text x="415" y="121" text-anchor="middle" font-size="10" font-weight="bold" fill="#cbd5e1">◀─── 1インチ（2.54cm） ───▶</text>
+                    </svg>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== SLIDE 11 / 14: 画素・ドット・解像度を知っていると何が得なのか？ ===== -->
+        <section id="slide-10" class="slide-container hidden">
+            <div class="bg-white border border-slate-200 rounded-2xl p-6 md:p-8 shadow-md space-y-5">
+                <div class="border-b border-slate-200 pb-3 flex items-center justify-between">
+                    <span class="text-blue-600 font-bold tracking-wider text-sm md:text-base">SLIDE 11 / 14</span>
+                    <span class="bg-rose-50 text-rose-700 border border-rose-200 text-xs md:text-sm px-3 py-1 rounded-full font-bold">実生活で得する知識</span>
+                </div>
+                <h2 class="text-xl md:text-3xl font-black text-slate-900 flex items-center gap-2">
+                    <i class="fa-solid fa-star text-amber-500"></i> 「画素（ドット）や解像度（dpi）」を知っていると何が得なの？
+                </h2>
+
+                <div class="bg-blue-50 border-2 border-blue-300 rounded-2xl p-4 text-xs md:text-base font-bold text-slate-800">
+                    ✨ ただのテスト用語ではありません！スマホ・PC・テレビを使う毎日の中で、<strong>「画質」と「データ容量（ギガ・保存領域）」のバランスを賢くコントロール</strong>できるようになります。
+                </div>
+
+                <div class="grid md:grid-cols-3 gap-4">
+                    <!-- 得1 -->
+                    <div class="bg-amber-50/70 border-2 border-amber-300 rounded-2xl p-4 space-y-2 flex flex-col justify-between">
+                        <div class="space-y-1.5">
+                            <span class="bg-amber-500 text-white text-xs font-black px-2.5 py-0.5 rounded-full">得すること ①</span>
+                            <h3 class="font-black text-slate-900 text-base md:text-lg">スマホのストレージ不足＆ギガ（通信量）を節約できる！</h3>
+                            <p class="text-xs md:text-sm text-slate-800 font-medium leading-relaxed">
+                                縦横の画素数が2倍になると、データ量は<strong>4倍</strong>にふくれあがります。LINEやSNSで送るときにサイズを調整すれば、通信制限やスマホの容量パンパンを防げます！
+                            </p>
+                        </div>
+                        <div class="bg-white border border-amber-300 rounded-xl p-2 text-center text-xs font-black text-amber-950">
+                            📱 画素数を賢く調整 ＝ 通信量＆容量を節約！
+                        </div>
+                    </div>
+
+                    <!-- 得2 -->
+                    <div class="bg-rose-50/70 border-2 border-rose-300 rounded-2xl p-4 space-y-2 flex flex-col justify-between">
+                        <div class="space-y-1.5">
+                            <span class="bg-rose-600 text-white text-xs font-black px-2.5 py-0.5 rounded-full">得すること ②</span>
+                            <h3 class="font-black text-slate-900 text-base md:text-lg">ポスターや年賀状の「印刷がガビガビになる失敗」を防げる！</h3>
+                            <p class="text-xs md:text-sm text-slate-800 font-medium leading-relaxed">
+                                スマホ画面（72〜150dpi程度）ではキレイに見えても、紙の印刷には<strong>300〜350dpi</strong>が必要です。この違いを知っていると「印刷したらモザイクみたいに粗くなった！」という失敗を防げます。
+                            </p>
+                        </div>
+                        <div class="bg-white border border-rose-300 rounded-xl p-2 text-center text-xs font-black text-rose-950">
+                            🖨️ 画面用（軽め）と印刷用（高dpi）を使い分け！
+                        </div>
+                    </div>
+
+                    <!-- 得3 -->
+                    <div class="bg-emerald-50/70 border-2 border-emerald-300 rounded-2xl p-4 space-y-2 flex flex-col justify-between">
+                        <div class="space-y-1.5">
+                            <span class="bg-emerald-600 text-white text-xs font-black px-2.5 py-0.5 rounded-full">得すること ③</span>
+                            <h3 class="font-black text-slate-900 text-base md:text-lg">カメラやモニター選びで「スペックの罠」に騙されない！</h3>
+                            <p class="text-xs md:text-sm text-slate-800 font-medium leading-relaxed">
+                                「画素数が高ければ高いほど良い」わけではなく、小さなスマホ画面ならフルHD（約200万画素）で十分なめらかです。本当に必要な性能を見極めてお得に機器を選べます。
+                            </p>
+                        </div>
+                        <div class="bg-white border border-emerald-300 rounded-xl p-2 text-center text-xs font-black text-emerald-950">
+                            🛒 目的と画面サイズに合った賢い機器選び！
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== SLIDE 12 / 14: 【体験ラボ③】解像度(dpi)とデータ量グラフ（80×80追加） ===== -->
+        <section id="slide-11" class="slide-container hidden">
+            <div class="bg-white border border-slate-200 rounded-2xl p-6 md:p-8 shadow-md space-y-4">
+                <div class="border-b border-slate-200 pb-3 flex items-center justify-between">
+                    <span class="text-blue-600 font-bold tracking-wider text-sm md:text-base">SLIDE 12 / 14</span>
+                    <span class="bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs md:text-sm px-3 py-1 rounded-full font-bold">体験ラボ③：画素と解像度（5段階）</span>
+                </div>
+
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <h2 class="text-xl md:text-2xl font-black text-slate-900 flex items-center gap-2">
+                        <i class="fa-solid fa-table-cells text-blue-600"></i> 解像度（5〜80 dpi）を変えると、見え方とデータ量はどう変わる？
+                    </h2>
+                    <span class="text-xs md:text-sm font-bold bg-blue-50 text-blue-800 px-3 py-1 rounded-lg border border-blue-200">
+                        🐱 80×80（6,400画素）まで5段階で比較しよう！
+                    </span>
+                </div>
+
+                <div class="grid md:grid-cols-12 gap-4 items-stretch">
+                    <div class="md:col-span-6 bg-slate-900 rounded-2xl p-4 border-2 border-slate-700 flex flex-col justify-between items-center space-y-2 text-white">
+                        <div class="w-full flex items-center justify-between text-xs font-bold">
+                            <span class="text-amber-300">🔍 1インチ（2.54cm）の格子（画素）</span>
+                            <span id="pixel-grid-badge" class="bg-blue-600 px-2.5 py-0.5 rounded-full">20 dpi（20 × 20 画素）</span>
+                        </div>
+
+                        <div class="bg-white p-2 rounded-xl border-2 border-slate-500 shadow-inner">
+                            <canvas id="pixel-art-canvas" width="240" height="240" class="w-48 h-48 sm:w-52 sm:h-52 block"></canvas>
+                        </div>
+
+                        <div id="pixel-caption" class="text-xs text-center font-bold text-slate-200 bg-slate-800 px-3 py-1.5 rounded-xl border border-slate-600 w-full">
+                            20 dpi（計 400 画素）：なめらかに見えます！
+                        </div>
+                    </div>
+
+                    <div class="md:col-span-6 flex flex-col justify-between gap-3">
+                        <div class="bg-slate-50 p-4 rounded-2xl border border-slate-300 space-y-3">
+                            <div>
+                                <div class="flex justify-between text-xs md:text-sm font-black text-slate-800 mb-1">
+                                    <span>① 解像度（5段階：5〜80 dpi）:</span>
+                                    <span id="grid-res-label" class="text-blue-600">20 dpi（20×20 画素）</span>
+                                </div>
+                                <input type="range" id="grid-res-slider" min="1" max="5" step="1" value="3" class="w-full bg-slate-200 rounded-lg appearance-none cursor-pointer">
+                                <div class="flex justify-between text-[10px] sm:text-[11px] font-bold text-slate-500 mt-1">
+                                    <span>5 dpi (5×5)</span>
+                                    <span>10 dpi (10×10)</span>
+                                    <span>20 dpi (20×20)</span>
+                                    <span>40 dpi (40×40)</span>
+                                    <span class="text-blue-700 font-black">80 dpi (80×80)</span>
+                                </div>
+                            </div>
+
+                            <div class="flex items-center justify-between gap-2 pt-1 border-t border-slate-200">
+                                <span class="text-xs md:text-sm font-black text-slate-800">② 表現できる色の種類:</span>
+                                <div class="flex gap-2">
+                                    <button type="button" id="btn-color-mono" onclick="setColorMode('mono')" class="bg-slate-800 text-white font-black px-3 py-1.5 rounded-xl text-xs shadow">
+                                        ⬛⬜ 白黒2色（1bit）
+                                    </button>
+                                    <button type="button" id="btn-color-full" onclick="setColorMode('full')" class="bg-slate-200 text-slate-800 font-black px-3 py-1.5 rounded-xl text-xs">
+                                        🌈 フルカラー（24bit）
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bg-white p-3 rounded-2xl border border-slate-200 shadow-sm flex-grow flex flex-col justify-center">
+                            <div class="text-xs font-bold text-slate-600 text-center mb-1">📊 解像度ごとの総画素数（ドット数）の比較グラフ</div>
+                            <div class="h-32 relative">
+                                <canvas id="pixel-size-chart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== SLIDE 13 / 14: 【理解度チェック】確認4択クイズ ===== -->
+        <section id="slide-12" class="slide-container hidden">
+            <div class="bg-white border border-slate-200 rounded-2xl p-6 md:p-8 shadow-md space-y-6">
+                <div class="border-b border-slate-200 pb-3 flex items-center justify-between">
+                    <span class="text-blue-600 font-bold tracking-wider text-sm md:text-base">SLIDE 13 / 14</span>
+                    <span class="bg-amber-50 text-amber-800 border border-amber-200 text-xs md:text-sm px-3 py-1 rounded-full font-bold">確認クイズ</span>
+                </div>
+                <h2 class="text-2xl md:text-3xl font-black text-slate-900 flex items-center gap-2">
+                    <i class="fa-solid fa-clipboard-question text-blue-600"></i> 理解度チェック4択クイズ（全4問）
+                </h2>
+
+                <div id="quiz-box" class="space-y-5">
+                    <div class="flex justify-between items-center text-sm text-slate-600 border-b border-slate-200 pb-2">
+                        <span id="quiz-progress-text" class="font-bold">問題 1 / 4</span>
+                        <span id="quiz-score-live" class="font-bold text-blue-600">現在のスコア: 0 点</span>
+                    </div>
+
+                    <h3 id="quiz-question" class="text-lg md:text-2xl font-bold text-slate-900 leading-snug">
+                        質問を読み込み中...
+                    </h3>
+
+                    <div id="quiz-options" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5"></div>
+
+                    <div id="quiz-explanation" class="hidden p-4 rounded-xl border-2 text-base font-medium"></div>
+
+                    <div class="text-right">
+                        <button id="quiz-next-btn" onclick="nextQuizQuestion()" class="hidden bg-blue-600 hover:bg-blue-700 text-white font-bold px-8 py-3.5 rounded-xl shadow text-base transition">
+                            次の問題へ ➔
+                        </button>
+                    </div>
+                </div>
+
+                <!-- クイズ結果画面 -->
+                <div id="quiz-result-box" class="hidden space-y-6 text-center">
+                    <div class="bg-slate-50 p-6 rounded-2xl border border-slate-200 space-y-4">
+                        <h3 class="text-2xl md:text-3xl font-bold text-slate-900">🎉 クイズ終了！結果発表</h3>
+                        <p id="quiz-final-score" class="text-3xl md:text-4xl font-black text-blue-600">4 問中 4 問 正解！ (100点)</p>
+
+                        <div class="max-w-xs mx-auto h-48 relative">
+                            <canvas id="quiz-chart"></canvas>
+                        </div>
+
+                        <p id="quiz-feedback-msg" class="text-base md:text-lg font-bold text-slate-800">素晴らしい！デジタル化・2進数計算・解像度の仕組みをしっかり理解できていますね！</p>
+
+                        <div class="pt-2 flex flex-wrap justify-center gap-3">
+                            <button onclick="restartQuiz()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold px-6 py-3 rounded-xl text-base transition border border-slate-300">
+                                もう一度挑戦する
+                            </button>
+                            <button onclick="nextSlide()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold px-7 py-3 rounded-xl text-base transition shadow">
+                                今日のまとめ ＆ 実践制作へ進む ›
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== SLIDE 14 / 14: 【まとめ】今日の学習セルフチェック ＆ ドット絵作成サイトへ ===== -->
+        <section id="slide-13" class="slide-container hidden">
+            <div class="bg-white border border-slate-200 rounded-2xl p-6 md:p-8 shadow-md space-y-5">
+                <div class="border-b border-slate-200 pb-3 flex items-center justify-between">
+                    <span class="text-blue-600 font-bold tracking-wider text-sm md:text-base">SLIDE 14 / 14</span>
+                    <span class="bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs md:text-sm px-3 py-1 rounded-full font-bold">まとめ ＆ 実践制作</span>
+                </div>
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <h2 class="text-2xl md:text-3xl font-black text-slate-900 flex items-center gap-2">
+                        <i class="fa-solid fa-flag-checkered text-emerald-600"></i> 今日のまとめ ＆ 学習セルフチェック
+                    </h2>
+                    <button type="button" onclick="goToSlide(0)" class="bg-slate-100 hover:bg-slate-200 text-slate-800 font-black px-4 py-2 rounded-xl border border-slate-300 transition flex items-center gap-2 text-xs md:text-sm shrink-0">
+                        <i class="fa-solid fa-rotate-left"></i> 最初のスライドへ戻る
+                    </button>
+                </div>
+
+                <!-- 今日の3大ポイント -->
+                <div class="grid md:grid-cols-3 gap-3.5">
+                    <div class="bg-blue-50/60 border-2 border-blue-200 p-3.5 rounded-2xl space-y-1">
+                        <span class="bg-blue-600 text-white text-xs font-black px-2.5 py-0.5 rounded-full">まとめ ①</span>
+                        <h3 class="font-black text-slate-900 text-base">アナログとデジタル化</h3>
+                        <p class="text-xs md:text-sm text-slate-700 leading-relaxed">
+                            連続量の<strong>アナログ</strong>を、0と1の段階的な値である<strong>デジタル（2進数）</strong>に変換することで、あらゆる情報を統合的に処理できます。
+                        </p>
+                    </div>
+                    <div class="bg-amber-50/60 border-2 border-amber-200 p-3.5 rounded-2xl space-y-1">
+                        <span class="bg-amber-500 text-white text-xs font-black px-2.5 py-0.5 rounded-full">まとめ ②</span>
+                        <h3 class="font-black text-slate-900 text-base">2進数の手計算と価値</h3>
+                        <p class="text-xs md:text-sm text-slate-700 leading-relaxed">
+                            <strong>すだれ算（2で割り続ける方法）</strong>で10進数→2進数を手計算できると、データ上限の感覚やバグ原因の特定、高校「情報Ⅰ」の土台になります。
+                        </p>
+                    </div>
+                    <div class="bg-emerald-50/60 border-2 border-emerald-200 p-3.5 rounded-2xl space-y-1">
+                        <span class="bg-emerald-600 text-white text-xs font-black px-2.5 py-0.5 rounded-full">まとめ ③</span>
+                        <h3 class="font-black text-slate-900 text-base">画素・解像度の得する知識</h3>
+                        <p class="text-xs md:text-sm text-slate-700 leading-relaxed">
+                            テレビやPC画面も格子状の<strong>画素</strong>でできており、<strong>dpi</strong>を知っていると<strong>スマホ容量の節約</strong>や<strong>印刷失敗の防止</strong>に役立ちます。
+                        </p>
+                    </div>
+                </div>
+
+                <!-- タップして完了できるセルフチェックリスト -->
+                <div class="bg-slate-50 p-4 rounded-2xl border-2 border-slate-200 space-y-2.5">
+                    <p class="text-xs md:text-sm font-bold text-slate-700">
+                        👇 今日の学習を振り返り、できるようになった項目を<strong>タップしてチェック</strong>しよう！
+                    </p>
+                    <div class="grid sm:grid-cols-2 gap-2.5" id="checklist-grid">
+                        <button type="button" onclick="toggleCheckItem(this)" class="check-item text-left bg-white hover:bg-emerald-50 border-2 border-slate-300 rounded-xl p-3 font-bold text-slate-800 flex items-center gap-3 transition text-xs md:text-sm">
+                            <i class="fa-regular fa-square text-xl text-slate-400 check-icon"></i>
+                            <span>① 「アナログ」と「デジタル化」の違いを身近な機器を例に説明できる</span>
+                        </button>
+                        <button type="button" onclick="toggleCheckItem(this)" class="check-item text-left bg-white hover:bg-emerald-50 border-2 border-slate-300 rounded-xl p-3 font-bold text-slate-800 flex items-center gap-3 transition text-xs md:text-sm">
+                            <i class="fa-regular fa-square text-xl text-slate-400 check-icon"></i>
+                            <span>② 2進数を手計算できるメリットを理解し、10進数→2進数の計算問題を解けた</span>
+                        </button>
+                        <button type="button" onclick="toggleCheckItem(this)" class="check-item text-left bg-white hover:bg-emerald-50 border-2 border-slate-300 rounded-xl p-3 font-bold text-slate-800 flex items-center gap-3 transition text-xs md:text-sm">
+                            <i class="fa-regular fa-square text-xl text-slate-400 check-icon"></i>
+                            <span>③ 0と1の並びから文字や絵を復元し、絵を0と1にデジタル化できた</span>
+                        </button>
+                        <button type="button" onclick="toggleCheckItem(this)" class="check-item text-left bg-white hover:bg-emerald-50 border-2 border-slate-300 rounded-xl p-3 font-bold text-slate-800 flex items-center gap-3 transition text-xs md:text-sm">
+                            <i class="fa-regular fa-square text-xl text-slate-400 check-icon"></i>
+                            <span>④ テレビやPC画面も格子状の画素であり、解像度（dpi）の得する知識がわかった</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- ★ 実践アプリ「ドット絵作成エディタ」へのジャンプリンクバナー -->
+                <div class="bg-gradient-to-r from-blue-600 via-sky-600 to-indigo-600 text-white rounded-2xl p-5 shadow-lg border-2 border-blue-400 flex flex-col md:flex-row items-center justify-between gap-4">
+                    <div class="space-y-1 text-center md:text-left">
+                        <div class="inline-block bg-amber-400 text-slate-950 text-xs font-black px-3 py-0.5 rounded-full">
+                            🚀 次のステップ：実践チャレンジ！
+                        </div>
+                        <h3 class="text-lg md:text-2xl font-black tracking-tight">
+                            学んだ知識を使って、オリジナル「ドット<ruby>絵<rt>え</rt></ruby>」をデザインしよう！
+                        </h3>
+                        <p class="text-xs md:text-sm text-blue-100 font-bold">
+                            5段階の解像度（4×4〜64×64）やRGB量子化・データ量の変化を体験しながら作品を保存できます。
+                        </p>
+                    </div>
+                    <a href="https://y05248266-create.github.io/dottoe2/" target="_blank" rel="noopener noreferrer" class="bg-amber-400 hover:bg-amber-300 active:scale-95 text-slate-950 font-black px-6 py-4 rounded-2xl shadow-xl border-2 border-white text-base md:text-lg transition flex items-center gap-2.5 shrink-0">
+                        <i class="fa-solid fa-palette text-xl text-blue-700"></i>
+                        <span>ドット絵作成アプリへ進む</span>
+                        <i class="fa-solid fa-arrow-up-right-from-square text-sm"></i>
+                    </a>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ==================== 固定フッター ==================== -->
+    <footer class="bg-white/95 backdrop-blur border-t-2 border-slate-200 px-4 py-3 sticky bottom-0 z-40 shadow-md">
+        <div class="max-w-7xl mx-auto flex items-center justify-between gap-3">
+            <button id="prev-btn" onclick="prevSlide()" class="bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-800 font-bold px-5 py-3.5 rounded-xl text-base border-2 border-slate-300 transition disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2 shrink-0">
+                <i class="fa-solid fa-chevron-left"></i> <span>前へ</span>
+            </button>
+
+            <div class="flex-1 max-w-md mx-2">
+                <div class="flex justify-between text-xs md:text-sm text-slate-600 font-bold mb-1">
+                    <span>学習の進み具合</span>
+                    <span id="slide-num-indicator">1 / 14</span>
+                </div>
+                <div class="w-full bg-slate-200 rounded-full h-2.5 overflow-hidden">
+                    <div id="progress-bar" class="bg-blue-600 h-2.5 rounded-full transition-all duration-300" style="width: 7.1%;"></div>
+                </div>
+            </div>
+
+            <button id="next-btn" onclick="nextSlide()" class="bg-blue-600 hover:bg-blue-700 active:scale-95 text-white font-black px-8 md:px-10 py-3.5 rounded-xl text-base md:text-lg transition shadow-lg flex items-center gap-2 shrink-0">
+                <span>次へ</span> <i class="fa-solid fa-chevron-right"></i>
+            </button>
+            <a id="footer-dotart-link" href="https://y05248266-create.github.io/dottoe2/" target="_blank" rel="noopener noreferrer" class="hidden bg-amber-400 hover:bg-amber-300 active:scale-95 text-slate-950 font-black px-6 md:px-8 py-3.5 rounded-xl text-base md:text-lg transition shadow-lg border-2 border-amber-500 items-center gap-2 shrink-0">
+                <span>🎨 ドット絵アプリへ</span> <i class="fa-solid fa-arrow-up-right-from-square text-sm"></i>
+            </a>
+        </div>
+    </footer>
+
+    <!-- ==================== JavaScript メインロジック ==================== -->
+    <script>
+        // ---------- 1. スライド切り替えロジック (全14スライド) ----------
+        let currentSlide = 0;
+        const totalSlides = 14;
+
+        function goToSlide(index) {
+            if (index >= 0 && index < totalSlides) {
+                currentSlide = index;
+                updateSlideUI();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        }
+
+        function updateSlideUI() {
+            for (let i = 0; i < totalSlides; i++) {
+                const slide = document.getElementById(`slide-${i}`);
+                if (slide) {
+                    slide.classList.add('hidden');
+                    slide.classList.remove('slide-active');
+                }
+            }
+
+            const activeSlide = document.getElementById(`slide-${currentSlide}`);
+            if (activeSlide) {
+                activeSlide.classList.remove('hidden');
+                setTimeout(() => activeSlide.classList.add('slide-active'), 10);
+            }
+
+            document.getElementById('slide-select').value = currentSlide;
+            document.getElementById('slide-num-indicator').innerText = `${currentSlide + 1} / ${totalSlides}`;
+            const progressPercent = ((currentSlide + 1) / totalSlides) * 100;
+            document.getElementById('progress-bar').style.width = `${progressPercent}%`;
+
+            document.getElementById('prev-btn').disabled = (currentSlide === 0);
+
+            const nextBtn = document.getElementById('next-btn');
+            const dotArtLink = document.getElementById('footer-dotart-link');
+            if (currentSlide === totalSlides - 1) {
+                nextBtn.classList.add('hidden');
+                dotArtLink.classList.remove('hidden');
+                dotArtLink.classList.add('flex');
+            } else {
+                nextBtn.classList.remove('hidden');
+                dotArtLink.classList.add('hidden');
+                dotArtLink.classList.remove('flex');
+            }
+
+            if (currentSlide === 11) {
+                if (!pixelSizeChartInstance) initPixelSizeChart();
+                updatePixelSim();
+            }
+        }
+
+        function nextSlide() {
+            if (currentSlide < totalSlides - 1) {
+                currentSlide++;
+                updateSlideUI();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        }
+
+        function prevSlide() {
+            if (currentSlide > 0) {
+                currentSlide--;
+                updateSlideUI();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+            if (e.key === 'ArrowRight') nextSlide();
+            if (e.key === 'ArrowLeft') prevSlide();
+        });
+
+        document.getElementById('slide-select').addEventListener('change', (e) => {
+            currentSlide = parseInt(e.target.value, 10);
+            updateSlideUI();
+        });
+
+        document.getElementById('fullscreen-btn').addEventListener('click', () => {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(() => {});
+            } else if (document.exitFullscreen) {
+                document.exitFullscreen();
+            }
+        });
+
+
+        // ---------- 2. Slide 4: 文字コード変換デモ ----------
+        function showCharBinary(ch, code) {
+            const bin = code.toString(2).padStart(7, '0');
+            document.getElementById('char-demo-result').innerHTML = `
+                <div class="text-xs font-bold text-slate-500">文字「<span class="text-blue-700 font-black">${ch}</span>」の文字コード変換</div>
+                <div class="text-sm font-black text-slate-800">10進数：<span class="text-blue-700 text-lg">${code}</span></div>
+                <div class="text-sm font-black text-slate-800">2進数：<span class="bg-amber-100 text-amber-950 px-2.5 py-0.5 rounded-lg text-lg tracking-wider">${bin}</span></div>
+            `;
+        }
+
+
+        // ---------- 3. Slide 5: 10進数→2進数＆日付デジタル化ラボ ----------
+        let currentDecVal = 12;
+
+        function setDecValue(val) {
+            currentDecVal = Math.max(1, Math.min(63, val));
+            document.getElementById('dec-slider').value = currentDecVal;
+            renderBinaryConverter();
+        }
+
+        function buildSudareStepsText(decNum) {
+            const binStr = decNum.toString(2);
+            if (decNum === 1) {
+                return `1 はそのまま2進数で「1」`;
+            }
+            let n = decNum;
+            const steps = [];
+            while (n > 1) {
+                const q = Math.floor(n / 2);
+                const r = n % 2;
+                steps.push(`${n}÷2=${q}余り${r}`);
+                n = q;
+            }
+            return steps.join(' ／ ') + ` ／ 最後の商 1 → 下から並べて「${binStr}」`;
+        }
+
+        function renderBinaryConverter() {
+            const binStr = currentDecVal.toString(2);
+            document.getElementById('dec-val-display').innerText = currentDecVal;
+            document.getElementById('bin-val-display').innerText = binStr;
+
+            const grid = document.getElementById('bit-switches-grid');
+            grid.innerHTML = '';
+            const paddedBin = binStr.padStart(6, ' ');
+            for (let i = 0; i < 6; i++) {
+                const ch = paddedBin[i];
+                const cell = document.createElement('div');
+                if (ch === ' ') {
+                    cell.className = 'bg-slate-800/40 text-slate-600 border border-dashed border-slate-700 rounded-xl py-2 px-1 flex flex-col items-center justify-center';
+                    cell.innerHTML = `
+                        <span class="text-[10px] font-bold">左から${i + 1}</span>
+                        <span class="text-lg font-black">−</span>
+                        <span class="text-[9px] font-bold">空き</span>
+                    `;
+                } else {
+                    const isOn = ch === '1';
+                    cell.className = isOn
+                        ? 'bg-amber-400 text-slate-950 border-2 border-amber-200 rounded-xl py-2 px-1 flex flex-col items-center shadow'
+                        : 'bg-slate-800 text-slate-300 border border-slate-600 rounded-xl py-2 px-1 flex flex-col items-center';
+                    cell.innerHTML = `
+                        <span class="text-[10px] font-bold">${binStr.length - (i - (6 - binStr.length))}桁目</span>
+                        <span class="text-lg font-black">${ch}</span>
+                        <span class="text-[9px] font-bold">${isOn ? '💡ON' : 'OFF'}</span>
+                    `;
+                }
+                grid.appendChild(cell);
+            }
+
+            document.getElementById('division-steps-box').innerText = buildSudareStepsText(currentDecVal);
+        }
+
+        const decSliderEl = document.getElementById('dec-slider');
+        if (decSliderEl) {
+            decSliderEl.addEventListener('input', (e) => {
+                setDecValue(parseInt(e.target.value, 10));
+            });
+        }
+
+        function updateReiwaBinary() {
+            const y = Math.max(1, parseInt(document.getElementById('input-reiwa-y').value || '1', 10));
+            const m = Math.max(1, parseInt(document.getElementById('input-reiwa-m').value || '1', 10));
+            const d = Math.max(1, parseInt(document.getElementById('input-reiwa-d').value || '1', 10));
+            document.getElementById('bin-reiwa-y').innerText = y.toString(2);
+            document.getElementById('bin-reiwa-m').innerText = m.toString(2);
+            document.getElementById('bin-reiwa-d').innerText = d.toString(2);
+        }
+
+        ['input-reiwa-y', 'input-reiwa-m', 'input-reiwa-d'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.addEventListener('input', updateReiwaBinary);
+        });
+
+
+        // ---------- 4. Slide 8: 10進数→2進数 計算トレーニング ----------
+        let binCalcLevel = 1;
+        let binCalcSolved = 0;
+        let binCalcCorrectAns = "";
+        let binCalcExplain = "";
+
+        function setBinCalcLevel(lvl) {
+            binCalcLevel = lvl;
+            [1, 2, 3].forEach(i => {
+                const b = document.getElementById(`lvl-btn-${i}`);
+                if (i === lvl) {
+                    b.className = 'bg-blue-600 text-white px-3 py-1.5 rounded-lg shadow';
+                } else {
+                    b.className = 'bg-white text-slate-700 border border-slate-300 px-3 py-1.5 rounded-lg';
+                }
+            });
+            generateBinaryCalcProblem();
+        }
+
+        function toggleHintCards() {
+            const bar = document.getElementById('hint-cards-bar');
+            bar.classList.toggle('hidden');
+        }
+
+        function generateBinaryCalcProblem() {
+            let minVal = 4, maxVal = 15;
+            if (binCalcLevel === 2) { minVal = 16; maxVal = 63; }
+            if (binCalcLevel === 3) { minVal = 64; maxVal = 255; }
+
+            const targetDec = Math.floor(Math.random() * (maxVal - minVal + 1)) + minVal;
+            const targetBin = targetDec.toString(2);
+
+            const fbBox = document.getElementById('bin-calc-feedback-box');
+            fbBox.className = 'hidden p-4 rounded-xl border-2 text-sm md:text-base font-bold';
+
+            document.getElementById('bin-calc-mode-tag').innerText = "10進数 ➔ 2進数 に変換";
+            document.getElementById('bin-calc-question-text').innerText = `10進数の「 ${targetDec} 」を 2進数 にすると？`;
+            binCalcCorrectAns = targetBin;
+            binCalcExplain = `すだれ算：${buildSudareStepsText(targetDec)}`;
+
+            const choicesSet = new Set();
+            choicesSet.add(targetBin);
+
+            // よくあるミス（逆順に並べた答え）も候補に追加（先頭が1の場合）
+            const reversedBin = targetBin.split('').reverse().join('');
+            if (reversedBin.startsWith('1') && reversedBin !== targetBin) {
+                choicesSet.add(reversedBin);
+            }
+
+            // 同じ桁数の範囲で1ビット反転したダミー選択肢を作成
+            const bitLen = targetBin.length;
+            let guard = 0;
+            while (choicesSet.size < 4 && guard < 100) {
+                guard++;
+                // 最上位ビット(bitLen - 1)以外を反転して桁数を保つ
+                const bitToFlip = Math.floor(Math.random() * Math.max(1, bitLen - 1));
+                const fakeNum = targetDec ^ (1 << bitToFlip);
+                const fakeBin = fakeNum.toString(2);
+                if (fakeNum > 0 && fakeBin.length === bitLen) {
+                    choicesSet.add(fakeBin);
+                }
+            }
+            // 万一4つ未満なら近傍の値で補完
+            let delta = 1;
+            while (choicesSet.size < 4) {
+                const candidate = (targetDec + delta).toString(2);
+                choicesSet.add(candidate);
+                delta = delta > 0 ? -delta : -delta + 1;
+                if (targetDec + delta <= 0) delta = Math.abs(delta) + 1;
+            }
+
+            const choices = Array.from(choicesSet).sort(() => Math.random() - 0.5);
+            const grid = document.getElementById('bin-calc-options-grid');
+            grid.innerHTML = '';
+
+            choices.forEach(choiceStr => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'bg-white hover:bg-blue-100 active:scale-95 border-2 border-slate-300 hover:border-blue-500 rounded-xl py-4 px-2 font-black text-lg md:text-xl text-slate-900 shadow-sm transition tracking-wider';
+                btn.innerText = choiceStr;
+                btn.onclick = () => checkBinaryCalcAnswer(choiceStr, btn);
+                grid.appendChild(btn);
+            });
+        }
+
+        function checkBinaryCalcAnswer(selectedStr, clickedBtn) {
+            const buttons = document.querySelectorAll('#bin-calc-options-grid button');
+            buttons.forEach(b => {
+                b.disabled = true;
+                if (b.innerText === binCalcCorrectAns) {
+                    b.classList.add('bg-emerald-100', 'border-emerald-500', 'text-emerald-950');
+                }
+            });
+
+            const fbBox = document.getElementById('bin-calc-feedback-box');
+            if (selectedStr === binCalcCorrectAns) {
+                binCalcSolved++;
+                document.getElementById('bin-calc-score-badge').innerText = `正解数: ${binCalcSolved} 問`;
+                fbBox.innerHTML = `⭕ <strong>大正解！</strong> ${binCalcExplain} <button type="button" onclick="generateBinaryCalcProblem()" class="ml-3 bg-blue-600 text-white px-3 py-1 rounded-lg text-xs">次の問題へ ➔</button>`;
+                fbBox.className = 'p-4 rounded-xl border-2 text-sm md:text-base font-bold bg-emerald-50 border-emerald-400 text-emerald-950 block';
+            } else {
+                clickedBtn.classList.add('bg-rose-100', 'border-rose-500', 'text-rose-950');
+                fbBox.innerHTML = `❌ <strong>惜しい！</strong> 正解は「<strong>${binCalcCorrectAns}</strong>」です。${binCalcExplain} <button type="button" onclick="generateBinaryCalcProblem()" class="ml-3 bg-blue-600 text-white px-3 py-1 rounded-lg text-xs">別の問題に挑戦 ➔</button>`;
+                fbBox.className = 'p-4 rounded-xl border-2 text-sm md:text-base font-bold bg-amber-50 border-amber-400 text-amber-950 block';
+            }
+        }
+
+
+        // ---------- 5. Slide 9: 16×16ドット絵デコード ＆ 8×8家のデジタル化 ----------
+        const CHAR_16X16_DATA = [
+            [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+            [0,0,0,1,0,0,0,0,0,0,1,0,0,0,0,0],
+            [0,0,0,1,0,0,0,0,0,0,1,0,0,0,0,0],
+            [0,0,0,1,0,0,1,1,1,1,1,1,1,1,1,0],
+            [0,1,1,1,1,1,0,0,0,0,1,0,0,0,0,0],
+            [0,0,0,1,0,0,0,0,0,0,1,0,0,0,0,0],
+            [0,0,0,1,0,0,0,0,0,0,1,0,0,0,0,0],
+            [0,0,0,1,0,1,0,1,1,1,1,1,1,1,0,0],
+            [0,0,0,1,1,0,0,0,1,0,0,0,1,1,0,0],
+            [0,1,1,1,0,0,0,0,1,0,0,0,1,0,0,0],
+            [0,0,0,1,0,0,0,0,0,1,1,1,0,0,0,0],
+            [0,0,0,1,0,0,0,0,0,0,1,0,0,0,0,0],
+            [0,0,0,1,0,0,0,0,0,1,0,1,0,0,0,0],
+            [0,0,0,1,0,0,0,0,1,0,0,0,1,1,1,1],
+            [0,1,1,1,0,0,1,1,0,0,0,0,0,1,1,0],
+            [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
+        ];
+        let char16Revealed = false;
+
+        function initChar16Grid() {
+            const container = document.getElementById('char-16x16-grid');
+            if (!container) return;
+            container.innerHTML = '';
+            for (let r = 0; r < 16; r++) {
+                for (let c = 0; c < 16; c++) {
+                    const val = CHAR_16X16_DATA[r][c];
+                    const cell = document.createElement('button');
+                    cell.type = 'button';
+                    cell.dataset.val = val;
+                    cell.dataset.filled = '0';
+                    cell.className = 'border border-slate-300 text-[9px] sm:text-[10px] font-bold flex items-center justify-center leading-none transition select-none bg-white text-slate-700';
+                    cell.innerText = val;
+                    cell.onclick = () => {
+                        if (val === 1) {
+                            const isFilled = cell.dataset.filled === '1';
+                            cell.dataset.filled = isFilled ? '0' : '1';
+                            cell.className = isFilled
+                                ? 'border border-slate-300 text-[9px] sm:text-[10px] font-bold flex items-center justify-center leading-none transition select-none bg-white text-slate-700'
+                                : 'border border-slate-700 text-[9px] sm:text-[10px] font-bold flex items-center justify-center leading-none transition select-none bg-slate-900 text-amber-300';
+                        }
+                    };
+                    container.appendChild(cell);
+                }
+            }
+        }
+
+        function toggleRevealCharGrid() {
+            char16Revealed = !char16Revealed;
+            const cells = document.querySelectorAll('#char-16x16-grid button');
+            cells.forEach(cell => {
+                if (cell.dataset.val === '1') {
+                    cell.dataset.filled = char16Revealed ? '1' : '0';
+                    cell.className = char16Revealed
+                        ? 'border border-slate-700 text-[9px] sm:text-[10px] font-bold flex items-center justify-center leading-none transition select-none bg-slate-900 text-amber-300'
+                        : 'border border-slate-300 text-[9px] sm:text-[10px] font-bold flex items-center justify-center leading-none transition select-none bg-white text-slate-700';
+                }
+            });
+            document.getElementById('reveal-char-btn').innerText = char16Revealed ? '🔄 元の0と1に戻す' : '✨ 一気に「1」を塗る';
+        }
+
+        let house8Data = Array.from({ length: 8 }, () => Array(8).fill(0));
+        const HOUSE_PRESET = [
+            [0,0,1,1,1,1,0,0],
+            [0,1,0,0,0,0,1,0],
+            [0,1,0,0,0,0,1,0],
+            [1,1,1,1,1,1,1,1],
+            [0,1,0,0,0,0,1,0],
+            [0,1,0,0,0,0,1,0],
+            [0,1,0,0,0,0,1,0],
+            [0,1,1,1,1,1,1,0]
+        ];
+
+        function initHouse8Grid() {
+            presetHouseGrid();
+        }
+
+        function presetHouseGrid() {
+            house8Data = HOUSE_PRESET.map(row => [...row]);
+            renderHouse8Grid();
+        }
+
+        function clearHouseGrid() {
+            house8Data = Array.from({ length: 8 }, () => Array(8).fill(0));
+            renderHouse8Grid();
+        }
+
+        function renderHouse8Grid() {
+            const container = document.getElementById('house-8x8-grid');
+            if (!container) return;
+            container.innerHTML = '';
+            for (let r = 0; r < 8; r++) {
+                for (let c = 0; c < 8; c++) {
+                    const active = house8Data[r][c] === 1;
+                    const cell = document.createElement('button');
+                    cell.type = 'button';
+                    cell.className = active
+                        ? 'border border-slate-500 bg-slate-900 transition'
+                        : 'border border-slate-300 bg-white hover:bg-amber-100 transition';
+                    cell.onclick = () => {
+                        house8Data[r][c] = house8Data[r][c] === 1 ? 0 : 1;
+                        renderHouse8Grid();
+                    };
+                    container.appendChild(cell);
+                }
+            }
+            const outEl = document.getElementById('house-binary-output');
+            if (outEl) {
+                outEl.innerHTML = house8Data.map(row => row.join(' ')).join('<br>');
+            }
+        }
+
+
+        // ---------- 6. Slide 12: 解像度(5〜80dpi)とデータ量シミュレーター ----------
+        let pixelColorMode = 'mono';
+        let pixelSizeChartInstance = null;
+
+        function setColorMode(mode) {
+            pixelColorMode = mode;
+            const btnFull = document.getElementById('btn-color-full');
+            const btnMono = document.getElementById('btn-color-mono');
+            if (mode === 'full') {
+                btnFull.className = 'bg-blue-600 text-white font-black px-3 py-1.5 rounded-xl text-xs shadow';
+                btnMono.className = 'bg-slate-200 text-slate-800 font-black px-3 py-1.5 rounded-xl text-xs';
+            } else {
+                btnMono.className = 'bg-slate-800 text-white font-black px-3 py-1.5 rounded-xl text-xs shadow';
+                btnFull.className = 'bg-slate-200 text-slate-800 font-black px-3 py-1.5 rounded-xl text-xs';
+            }
+            updatePixelSim();
+        }
+
+        function initPixelSizeChart() {
+            const ctx = document.getElementById('pixel-size-chart');
+            if (!ctx) return;
+            pixelSizeChartInstance = new Chart(ctx.getContext('2d'), {
+                type: 'bar',
+                data: {
+                    labels: ['5 dpi (25)', '10 dpi (100)', '20 dpi (400)', '40 dpi (1,600)', '80 dpi (6,400)'],
+                    datasets: [{
+                        label: '総画素数（ドット数）',
+                        data: [25, 100, 400, 1600, 6400],
+                        backgroundColor: ['#94a3b8', '#94a3b8', '#2563eb', '#94a3b8', '#94a3b8'],
+                        borderRadius: 6,
+                        barThickness: 24
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: { duration: 150 },
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { beginAtZero: true, max: 6800, ticks: { font: { size: 9, weight: 'bold' } } },
+                        x: { ticks: { font: { family: 'Noto Sans JP', size: 9, weight: 'bold' } } }
+                    }
+                }
+            });
+        }
+
+        function drawPixelCat(gridN, colorMode) {
+            const canvas = document.getElementById('pixel-art-canvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            const size = canvas.width;
+            const cellSize = size / gridN;
+
+            ctx.clearRect(0, 0, size, size);
+
+            for (let r = 0; r < gridN; r++) {
+                for (let c = 0; c < gridN; c++) {
+                    const nx = (c + 0.5) / gridN;
+                    const ny = (r + 0.5) / gridN;
+
+                    const isLeftEar = ny >= 0.12 && ny <= 0.28 && nx >= 0.26 && nx <= 0.38 && (nx - 0.26) <= (ny - 0.12) * 0.9;
+                    const isRightEar = ny >= 0.12 && ny <= 0.28 && nx >= 0.42 && nx <= 0.54 && (0.54 - nx) <= (ny - 0.12) * 0.9;
+                    const isHead = nx >= 0.24 && nx <= 0.56 && ny >= 0.26 && ny <= 0.48;
+                    const isBody = nx >= 0.30 && nx <= 0.64 && ny >= 0.46 && ny <= 0.78;
+                    const isLeg1 = nx >= 0.32 && nx <= 0.40 && ny >= 0.76 && ny <= 0.90;
+                    const isLeg2 = nx >= 0.54 && nx <= 0.62 && ny >= 0.76 && ny <= 0.90;
+                    const isTail = (nx >= 0.62 && nx <= 0.78 && ny >= 0.68 && ny <= 0.76) || (nx >= 0.72 && nx <= 0.80 && ny >= 0.44 && ny <= 0.74);
+
+                    const isCat = isLeftEar || isRightEar || isHead || isBody || isLeg1 || isLeg2 || isTail;
+
+                    let fillCol = '#ffffff';
+                    if (isCat) {
+                        fillCol = colorMode === 'full' ? '#2563eb' : '#1e293b';
+                    } else if (colorMode === 'full') {
+                        fillCol = '#fef9c3';
+                    }
+
+                    ctx.fillStyle = fillCol;
+                    ctx.fillRect(c * cellSize, r * cellSize, cellSize, cellSize);
+
+                    if (gridN <= 40) {
+                        ctx.strokeStyle = 'rgba(56, 189, 248, 0.5)';
+                        ctx.lineWidth = gridN <= 20 ? 1 : 0.4;
+                        ctx.strokeRect(c * cellSize, r * cellSize, cellSize, cellSize);
+                    }
+                }
+            }
+        }
+
+        function updatePixelSim() {
+            const sliderVal = parseInt(document.getElementById('grid-res-slider').value, 10);
+            const dpiMap = { 1: 5, 2: 10, 3: 20, 4: 40, 5: 80 };
+            const dpiVal = dpiMap[sliderVal];
+            const totalPixels = dpiVal * dpiVal;
+
+            const totalBits = totalPixels * (pixelColorMode === 'full' ? 24 : 1);
+            const totalBytes = Math.max(4, Math.round(totalBits / 8));
+
+            document.getElementById('pixel-grid-badge').innerText = `${dpiVal} dpi（${dpiVal} × ${dpiVal} 画素）`;
+            document.getElementById('grid-res-label').innerText = `${dpiVal} dpi（${dpiVal}×${dpiVal} 画素）`;
+
+            const colorText = pixelColorMode === 'full' ? 'フルカラー（24bit）' : '白黒2色（1bit）';
+            let lookText = 'きめ細かくとてもなめらか！';
+            if (dpiVal <= 10) lookText = 'まだギザギザして粗い';
+            if (dpiVal === 80) lookText = '超高精細！斜めの線もくっきりなめらか！';
+
+            document.getElementById('pixel-caption').innerText =
+                `${dpiVal} dpi（計 ${totalPixels.toLocaleString()} 画素）・${colorText} → ${lookText}（約 ${totalBytes.toLocaleString()} B）`;
+
+            drawPixelCat(dpiVal, pixelColorMode);
+
+            if (pixelSizeChartInstance) {
+                const colors = ['#94a3b8', '#94a3b8', '#94a3b8', '#94a3b8', '#94a3b8'];
+                colors[sliderVal - 1] = '#2563eb';
+                pixelSizeChartInstance.data.datasets[0].backgroundColor = colors;
+                pixelSizeChartInstance.update();
+            }
+        }
+
+        const gridResSliderEl = document.getElementById('grid-res-slider');
+        if (gridResSliderEl) gridResSliderEl.addEventListener('input', updatePixelSim);
+
+
+        // ---------- 7. Slide 13: 理解度チェック4択クイズ ----------
+        const QUIZ_DATA = [
+            {
+                question: "【問1】 切れ目のない連続した量（普通の温度計など）を、コンピュータが扱いやすい0と1の段階的な値に変換することを何といいますか？",
+                options: [
+                    "1. アナログ化",
+                    "2. デジタル化",
+                    "3. 10進数化",
+                    "4. グラフ化"
+                ],
+                answer: 1,
+                explanation: "アナログのものをコンピュータで処理しやすい0と1の2進数に変換することを「デジタル化」といいます！",
+                hint: "スライド3のタイトルと定義を確認しよう！"
+            },
+            {
+                question: "【問2】 私たちが普段使っている10進数の「 22 」を、コンピュータが扱う「2進数」に変換した正しい答えはどれでしょう？",
+                options: [
+                    "1. 10100",
+                    "2. 10110",
+                    "3. 11010",
+                    "4. 10010"
+                ],
+                answer: 1,
+                explanation: "22÷2＝11余り0 → 11÷2＝5余り1 → 5÷2＝2余り1 → 2÷2＝1余り0。最後の商「1」から余りを下から順に並べると「10110」になります！",
+                hint: "スライド6の「すだれ算（2で割り続けて、最後の商1と余りを下から並べる）」で計算してみよう！"
+            },
+            {
+                question: "【問3】 テレビやパソコン画面、デジタル画像を格子状に分けたとき、その格子の一つひとつのことを何といいますか？",
+                options: [
+                    "1. 文字コード",
+                    "2. 画素（ピクセル）",
+                    "3. アナログ波",
+                    "4. 2進数"
+                ],
+                answer: 1,
+                explanation: "テレビ・パソコン画面や画像を格子状に分けたときの格子の一つを「画素（ピクセル）」といい、ドットという単位で表します！",
+                hint: "スライド10の「身近な発見！」と「キーワード①」を見てみよう！"
+            },
+            {
+                question: "【問4】 画像のきめ細かさを表す単位「dpi」や画素数の知識を活かす方法として、正しいものはどれでしょう？",
+                options: [
+                    "1. 1インチあたりのドット数（dpi）が大きいほどなめらかになるため、印刷物には高いdpiを使い、スマホ通信時はサイズを抑えてギガを節約する",
+                    "2. 縦横の画素数を2倍にするとデータ量は半分に減るため、常に最大画素数で送信する",
+                    "3. スマホ画面でも紙の印刷でも、常に10dpiあれば十分なめらかに見える",
+                    "4. 文字コードを2進数に直すときの割り算の回数を示す"
+                ],
+                answer: 0,
+                explanation: "dpiは1インチ（2.54cm）あたりのドット数を示し、印刷には高いdpi（300dpi程度）、画面や送信時は適切な画素数を選ぶことで容量節約と高画質を両立できます！",
+                hint: "スライド10・11の「解像度（dpi）」と「得すること」を思い出そう！"
+            }
+        ];
+
+        let currentQuizIdx = 0;
+        let quizScore = 0;
+        let quizChartInstance = null;
+
+        function loadQuizQuestion() {
+            const quiz = QUIZ_DATA[currentQuizIdx];
+            document.getElementById('quiz-progress-text').innerText = `問題 ${currentQuizIdx + 1} / ${QUIZ_DATA.length}`;
+            document.getElementById('quiz-score-live').innerText = `現在のスコア: ${quizScore * 25} 点`;
+            document.getElementById('quiz-question').innerText = quiz.question;
+
+            const optionsBox = document.getElementById('quiz-options');
+            optionsBox.innerHTML = '';
+
+            const explanationEl = document.getElementById('quiz-explanation');
+            explanationEl.className = 'hidden p-4 rounded-xl border-2 text-base font-medium';
+            document.getElementById('quiz-next-btn').classList.add('hidden');
+
+            quiz.options.forEach((optText, optIdx) => {
+                const btn = document.createElement('button');
+                btn.className = 'w-full text-left bg-slate-50 hover:bg-blue-50 active:scale-98 text-slate-900 font-bold p-4 rounded-xl border-2 border-slate-300 hover:border-blue-500 transition flex items-center justify-between group shadow-sm text-base';
+                btn.innerHTML = `<span>${optText}</span><i class="fa-solid fa-chevron-right text-sm text-blue-600 group-hover:translate-x-1 transition-transform"></i>`;
+                btn.onclick = () => answerQuiz(optIdx);
+                optionsBox.appendChild(btn);
+            });
+        }
+
+        function answerQuiz(selectedOptionIdx) {
+            const quiz = QUIZ_DATA[currentQuizIdx];
+            const explanationEl = document.getElementById('quiz-explanation');
+            const optionsBox = document.getElementById('quiz-options');
+
+            const buttons = optionsBox.querySelectorAll('button');
+            buttons.forEach((btn, idx) => {
+                btn.disabled = true;
+                if (idx === quiz.answer) {
+                    btn.classList.add('border-emerald-500', 'bg-emerald-50');
+                }
+            });
+
+            if (selectedOptionIdx === quiz.answer) {
+                quizScore++;
+                explanationEl.innerHTML = `⭕ <strong>大正解！</strong> ${quiz.explanation}`;
+                explanationEl.className = 'p-4 rounded-xl border-2 text-base font-bold bg-emerald-50 border-emerald-400 text-emerald-950 block';
+            } else {
+                explanationEl.innerHTML = `💡 <strong>惜しい！ヒント：</strong> ${quiz.hint}<br><span class="text-sm font-normal mt-1 inline-block">（正解は「${quiz.options[quiz.answer]}」です。${quiz.explanation}）</span>`;
+                explanationEl.className = 'p-4 rounded-xl border-2 text-base font-bold bg-amber-50 border-amber-400 text-amber-950 block';
+            }
+
+            document.getElementById('quiz-score-live').innerText = `現在のスコア: ${quizScore * 25} 点`;
+            document.getElementById('quiz-next-btn').classList.remove('hidden');
+        }
+
+        function nextQuizQuestion() {
+            currentQuizIdx++;
+            if (currentQuizIdx < QUIZ_DATA.length) {
+                loadQuizQuestion();
+            } else {
+                showQuizResult();
+            }
+        }
+
+        function showQuizResult() {
+            document.getElementById('quiz-box').classList.add('hidden');
+            const resultBox = document.getElementById('quiz-result-box');
+            resultBox.classList.remove('hidden');
+
+            const finalScorePercent = (quizScore / QUIZ_DATA.length) * 100;
+            document.getElementById('quiz-final-score').innerText = `${QUIZ_DATA.length} 問中 ${quizScore} 問 正解！ (${finalScorePercent}点)`;
+
+            const msgEl = document.getElementById('quiz-feedback-msg');
+            if (finalScorePercent === 100) {
+                msgEl.innerText = "パーフェクト！デジタル化・2進数計算・解像度の仕組みを完璧にマスターしました！";
+            } else if (finalScorePercent >= 50) {
+                msgEl.innerText = "ナイスチャレンジ！解説を振り返れば知識がバッチリ定着します！";
+            } else {
+                msgEl.innerText = "最後まで挑戦できましたね！もう一度チャレンジして満点を目指そう！";
+            }
+
+            if (finalScorePercent >= 75 && typeof confetti === 'function') {
+                confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
+            }
+
+            renderResultChart(quizScore, QUIZ_DATA.length - quizScore);
+        }
+
+        function renderResultChart(correctCount, wrongCount) {
+            const ctxChart = document.getElementById('quiz-chart').getContext('2d');
+            if (quizChartInstance) quizChartInstance.destroy();
+
+            quizChartInstance = new Chart(ctxChart, {
+                type: 'doughnut',
+                data: {
+                    labels: ['正解', 'もう一度確認'],
+                    datasets: [{
+                        data: [correctCount, wrongCount],
+                        backgroundColor: ['#2563eb', '#cbd5e1'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            labels: { color: '#0f172a', font: { family: 'Noto Sans JP', weight: 'bold', size: 13 } }
+                        }
+                    }
+                }
+            });
+        }
+
+        function restartQuiz() {
+            currentQuizIdx = 0;
+            quizScore = 0;
+            document.getElementById('quiz-result-box').classList.add('hidden');
+            document.getElementById('quiz-box').classList.remove('hidden');
+            loadQuizQuestion();
+        }
+
+
+        // ---------- 8. Slide 14: セルフチェックリスト ----------
+        function toggleCheckItem(btn) {
+            const icon = btn.querySelector('.check-icon');
+            const isChecked = btn.classList.contains('border-emerald-500');
+            if (isChecked) {
+                btn.classList.remove('border-emerald-500', 'bg-emerald-50', 'text-emerald-950');
+                btn.classList.add('border-slate-300', 'bg-white', 'text-slate-800');
+                icon.className = 'fa-regular fa-square text-xl text-slate-400 check-icon';
+            } else {
+                btn.classList.remove('border-slate-300', 'bg-white', 'text-slate-800');
+                btn.classList.add('border-emerald-500', 'bg-emerald-50', 'text-emerald-950');
+                icon.className = 'fa-solid fa-square-check text-xl text-emerald-600 check-icon';
+            }
+        }
+
+
+        // ---------- 初期化処理 ----------
+        window.onload = function() {
+            renderBinaryConverter();
+            updateReiwaBinary();
+            generateBinaryCalcProblem();
+            initChar16Grid();
+            initHouse8Grid();
+            updateSlideUI();
+            loadQuizQuestion();
+        };
+    </script>
+</body>
+</html>
